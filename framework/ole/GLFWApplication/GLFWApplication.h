@@ -8,12 +8,11 @@ class GLFWApplication
 {
 public:
     GLFWApplication(const std::string& name, const std::string& version);
-    ~GLFWApplication();
-
+    ~GLFWApplication()
     virtual unsigned Init();
 
-    virtual unsigned Run();
-private:
+    virtual unsigned Run() const = 0; // Pure virtual function that must be redefined.
+protected:
     std::string name;
     std::string version;
     GLFWwindow* window = nullptr;

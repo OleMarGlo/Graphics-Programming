@@ -1,6 +1,5 @@
-project(GLFWApplication)
+cmake_minimum_required(VERSION 3.10)
+project(Lab2_Ole)
 
-add_library(GLFWApplication GLFWApplication.cpp)
-add_library(Framework::GLFWApplication ALIAS GLFWApplication)
-target_include_directories(GLFWApplication PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
-target_link_libraries(GLFWApplication PUBLIC glad glfw)
+add_executable(${PROJECT_NAME} main.cpp Lab2Application.cpp)
+target_link_libraries(${PROJECT_NAME} PRIVATE Framework::GLFWApplication glfw glad OpenGL::GL)
