@@ -1,0 +1,186 @@
+//
+// Created by gjermund on 10/1/25.
+//
+
+#include "Lab2Application.h"
+
+#include <array>
+#include <iostream>
+#include <cmath>
+
+#include <glad/glad.h>
+#include <GLFW/glfw3.h>
+
+#include "../../../framework/gjermund/GeometricTools/GeometricTools.h"
+
+
+void GLFWErrorCallback(int code, const char *description)
+{
+    std::cerr << "GLFW Error (0x" << std::hex << code << "): " << description << "\n";
+}
+
+void Draw(GLuint* vao, GLuint* vbo, const std::vector<float>& points, const std::vector<float>& colors)
+{
+    glGenVertexArrays(1, vao);
+    glBindVertexArray(*vao);
+
+    glGenBuffers(2, vbo);
+
+    glBindBuffer(GL_ARRAY_BUFFER, vbo[0]);
+    glBufferData(GL_ARRAY_BUFFER, points.size()*sizeof(float), points.data(), GL_STATIC_DRAW);
+    glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 0, nullptr);
+    glEnableVertexAttribArray(0);
+
+    glBindBuffer(GL_ARRAY_BUFFER, vbo[1]);
+    glBufferData(GL_ARRAY_BUFFER, colors.size()*sizeof(float), colors.data(), GL_STATIC_DRAW);
+    glVertexAttribPointer(1, 4, GL_FLOAT, GL_FALSE, 0, nullptr);
+    glEnableVertexAttribArray(1);
+}
+
+
+unsigned Lab2Application::Run() const
+{
+    const auto& positions = GeometricTools::UnitTriangle2D;
+
+    constexpr std::array<float, 3*4> colors = {
+        1.0f, 0.0f, 0.0f, 1.0f, // red with full alpha
+        0.0f, 1.0f, 0.0f, 1.0f, // green with full alpha
+        0.0f, 0.0f, 1.0f, 1.0f  // blue with full alpha
+    };
+
+    GLuint tVertexArrayId, tBufferId[2];
+
+    Draw(&tVertexArrayId, tBufferId, std::vector<float> (positions.begin(), positions.end()), std::vector<float> (colors.begin(), colors.end()));
+
+    const auto& square = GeometricTools::UnitSquare2D;
+
+    constexpr std::array<float, 6*4> squareColors = {
+        1.0f, 1.0f, 0.0f, 1.0f, // yellow
+        0.0f, 1.0f, 1.0f, 1.0f,  // cyan
+        1.0f, 0.0f, 1.0f, 1.0f,   // magenta
+        0.5f, 0.5f, 0.5f, 1.0f, // gray
+        1.0f, 0.0f, 1.0f, 1.0f,  // magenta
+        1.0f, 1.0f, 0.0f, 1.0f // yellow
+    };
+
+    GLuint sVertexArrayId, sBufferId[2];
+
+    Draw(&sVertexArrayId, sBufferId, std::vector<float> (square.begin(), square.end()), std::vector<float> (squareColors.begin(), squareColors.end()));
+
+    const auto& pentagon = Shape2D(std::array<float, 10>{
+    0.0f, 1.0f, -0.9511, 0.3090, -0.5878, -0.8090, 0.5878, -0.8090, 0.9511, 0.3090}, std::array<float, 20>{
+        1.0f, 1.0f, 0.0f, 1.0f, // yellow
+        0.0f, 1.0f, 1.0f, 1.0f,  // cyan
+        1.0f, 0.0f, 1.0f, 1.0f,   // magenta
+        1.1f, 1.1f, 1.1f, 1.0f,
+        1.1f, 1.1f, 1.1f, 1.0f,
+    });
+
+    GLuint pVertexArrayId, pBufferId[2];
+    Draw(&pVertexArrayId, pBufferId, pentagon.pointsToTriangles(), pentagon.colorsToTriangles());
+
+    auto points = pentagon.pointsToTriangles();
+    auto colors2 = pentagon.colorsToTriangles();
+    for (uint i = 0; i<points.size()/2; i++)
+    {
+        std::cout << points[i*2] << " " << points[i*2+1] << " " << colors2[i*2] << " " << colors2[i*2+1] << " " << colors[i*2+2] << "\n";
+    }
+
+
+    const std::string vertexShaderSrc = R"(
+        #version 430 core
+
+        layout(location = 0) in vec2 position;
+        layout(location = 1) in vec4 color;
+
+        out vec4 vertexColor; // Pass color to fragment shader
+
+        void main()
+        {
+            gl_Position = vec4(position, 0.0, 1.0); // Homogeneous coordinates 3D+1
+            vertexColor = color; // Pass the color through
+        }
+)";
+
+    const std::string fragmentShaderSrc = R"(
+#version 430 core
+
+in vec4 vertexColor; // Receive color from vertex shader
+out vec4 color;
+
+void main()
+{
+    color = vertexColor; // Use the interpolated vertex color with alpha
+}
+)";
+
+    // Compile the vertex shader
+    auto vertexShader = glCreateShader(GL_VERTEX_SHADER);
+    const GLchar *vss = vertexShaderSrc.c_str();
+    glShaderSource(vertexShader, 1, &vss, nullptr);
+    glCompileShader(vertexShader);
+
+    // Compile the fragment shader
+    auto fragmentShader = glCreateShader(GL_FRAGMENT_SHADER);
+    const GLchar *fss = fragmentShaderSrc.c_str();
+    glShaderSource(fragmentShader, 1, &fss, nullptr);
+    glCompileShader(fragmentShader);
+
+    // Create a shader program
+    auto shaderProgram = glCreateProgram();
+    glAttachShader(shaderProgram, vertexShader);
+    glAttachShader(shaderProgram, fragmentShader);
+
+    glLinkProgram(shaderProgram);
+
+    // Shader objects can be deleted once they
+    // have been linked in a shader program
+    glDeleteShader(vertexShader);
+    glDeleteShader(fragmentShader);
+
+    glUseProgram(shaderProgram);
+
+    glClearColor(0.5f, 0.0f, 0.2f, 1.0f);
+
+    // Enable blending
+    glEnable(GL_BLEND);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+
+    while (!glfwWindowShouldClose(m_window))
+    {
+        glfwPollEvents();
+        // Keep the application running
+        glClear(GL_COLOR_BUFFER_BIT);
+
+        // Draw square (2 triangles = 6 vertices)
+        glBindVertexArray(sVertexArrayId);
+        glDrawArrays(GL_TRIANGLES, 0, 6);
+
+        // Draw triangle
+        glBindVertexArray(tVertexArrayId);
+        glDrawArrays(GL_TRIANGLES, 0, 3);
+
+        // Draw pentagon
+        glBindVertexArray(pVertexArrayId);
+        glDrawArrays(GL_TRIANGLES, 0, 9);
+
+        glfwSwapBuffers(m_window);
+
+        static float time = 0.0f;
+        time += 0.01f;
+
+        // Animate the triangle's first vertex color (red component)
+        float newColor[4] = {
+            (sin(time) + 1.0f) / 2.0f, // R: animate between 0 and 1
+            0.0f,                      // G
+            0.0f,                      // B
+            1.0f                       // A
+        };
+
+        // Update only the color part of the first vertex in the triangle VBO
+        glBindBuffer(GL_ARRAY_BUFFER, tBufferId[1]);
+        glBufferSubData(GL_ARRAY_BUFFER, 0, sizeof(newColor), newColor);
+    }
+    return EXIT_SUCCESS;
+}
+
