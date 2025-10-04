@@ -42,7 +42,7 @@ unsigned Lab2Application::Run() const
 {
     const auto& positions = GeometricTools::UnitTriangle2D;
 
-    constexpr std::array<float, 3*4> colors = {
+    constexpr std::array<float, 3*4> triangleColors = {
         1.0f, 0.0f, 0.0f, 1.0f, // red with full alpha
         0.0f, 1.0f, 0.0f, 1.0f, // green with full alpha
         0.0f, 0.0f, 1.0f, 1.0f  // blue with full alpha
@@ -50,7 +50,7 @@ unsigned Lab2Application::Run() const
 
     GLuint tVertexArrayId, tBufferId[2];
 
-    Draw(&tVertexArrayId, tBufferId, std::vector<float> (positions.begin(), positions.end()), std::vector<float> (colors.begin(), colors.end()));
+    Draw(&tVertexArrayId, tBufferId, std::vector<float> (positions.begin(), positions.end()), std::vector<float> (triangleColors.begin(), triangleColors.end()));
 
     const auto& square = GeometricTools::UnitSquare2D;
 
@@ -79,13 +79,52 @@ unsigned Lab2Application::Run() const
     GLuint pVertexArrayId, pBufferId[2];
     Draw(&pVertexArrayId, pBufferId, pentagon.pointsToTriangles(), pentagon.colorsToTriangles());
 
-    auto points = pentagon.pointsToTriangles();
-    auto colors2 = pentagon.colorsToTriangles();
-    for (uint i = 0; i<points.size()/2; i++)
+    auto grid = UnitGridGeometry<7, 5>();
+    auto points = grid.getAllTriangles();
+
+    std::vector<float> colors;
+    colors.reserve(points.size() / 2 * 4); // Each vertex needs 4 color components (RGBA)
+
+    // Define two alternating colors for squares
+    constexpr std::array<float, 4> color1 = {0.0f, 0.0f, 0.0f, 0.5f}; // Black
+    constexpr std::array<float, 4> color2 = {1.0f, 1.0f, 1.0f, 0.5f}; // White
+    constexpr std::array<float, 4> red = {1.0f, 0.0f, 0.0f, 1.0f};  // Red for borders
+
+    // Get separate geometry for squares and borders
+    auto squareTriangles = grid.getSquareTriangles();
+    auto borderTriangles = grid.getBorderTriangles();
+
+    // Color the squares with alternating colors
+    int numSquareVertices = squareTriangles.size() / 2; // Divide by 2 because each vertex is (x, y)
+    int squareIndex = 0;
+    
+    for (int i = 0; i < numSquareVertices; ++i)
     {
-        std::cout << points[i*2] << " " << points[i*2+1] << " " << colors2[i*2] << " " << colors2[i*2+1] << " " << colors[i*2+2] << "\n";
+        // Each square has 6 vertices (2 triangles)
+        // Determine which square we're on
+        int currentSquare = i / 6;
+        
+        // Alternate colors in a checkerboard pattern
+        // For a 5x5 grid: row = currentSquare / 5, col = currentSquare % 5
+        int row = currentSquare / 5;
+        int col = currentSquare % 5;
+        bool useColor1 = (row + col) % 2 == 0;
+        
+        const auto& currentColor = useColor1 ? color1 : color2;
+        
+        // Add RGBA for this vertex
+        colors.insert(colors.end(), currentColor.begin(), currentColor.end());
     }
 
+    // Color all border vertices white
+    int numBorderVertices = borderTriangles.size() / 2;
+    for (int i = 0; i < numBorderVertices; ++i)
+    {
+        colors.insert(colors.end(), red.begin(), red.end());
+    }
+
+    GLuint gVertexArrayId, gBufferId[2];
+    Draw(&gVertexArrayId, gBufferId, points, colors);
 
     const std::string vertexShaderSrc = R"(
         #version 430 core
@@ -164,6 +203,10 @@ void main()
         glBindVertexArray(pVertexArrayId);
         glDrawArrays(GL_TRIANGLES, 0, 9);
 
+        // Draw grid
+        glBindVertexArray(gVertexArrayId);
+        glDrawArrays(GL_TRIANGLES, 0, grid.getAllTriangles().size() / 2);
+
         glfwSwapBuffers(m_window);
 
         static float time = 0.0f;
@@ -183,4 +226,3 @@ void main()
     }
     return EXIT_SUCCESS;
 }
-
