@@ -13,19 +13,179 @@ namespace GeometricTools
 {
     constexpr std::array<float, 3*2> UnitTriangle2D = {-0.5f, -0.5f, 0.5f, -0.5f, 0.0f, 0.5f};
     constexpr std::array<float, 6*2> UnitSquare2D = {-0.5f, -0.5f, 0.5f, -0.5f, 0.5f, 0.5f, -0.5f, 0.5f, 0.5f, 0.5f, -0.5f, -0.5f};
-    /// @tparam X Number of lines in the x direction
-    /// @tparam Y Number of lines in the y direction
-    /// @tparam RATIO Size of the border in comparison to the squares. (1/RATIO), 0 = No border
-    template <int X, int Y, int RATIO = 100>
-    std::vector<float> UnitGridGeometry()
+}
+
+/// @tparam X Number of squares in the x direction
+/// @tparam Y Number of squares in the y direction
+/// @tparam RATIO Size of the border in comparison to the squares. (1/RATIO), 0 = No border
+template <int X, int Y, int RATIO = 100>
+class UnitGridGeometry
+{
+public:
+    UnitGridGeometry()
     {
         if (RATIO == 0)
         {
+            m_square_size_x = 2.0f / X;  // Changed from 1.0f to 2.0f
+            m_square_size_y = 2.0f / Y;  // Changed from 1.0f to 2.0f
+            m_border_size_x = 0.0f;
+            m_border_size_y = 0.0f;
+        }
+        else
+        {
+            // Total space = X squares + (X-1) borders
+            // If square = S and border = S/RATIO, then:
+            // 2 = X*S + (X-1)*S/RATIO = S*(X + (X-1)/RATIO)  // Changed from 1 to 2
+            m_square_size_x = 2.0f / (X + (X - 1.0f) / RATIO);  // Changed from 1.0f to 2.0f
+            m_square_size_y = 2.0f / (Y + (Y - 1.0f) / RATIO);  // Changed from 1.0f to 2.0f
+            m_border_size_x = m_square_size_x / RATIO;
+            m_border_size_y = m_square_size_y / RATIO;
+        }
+    }
+    ~UnitGridGeometry() {}
 
-        };
-    };
+    /// @brief Generate triangle vertices for all squares in the grid
+    /// @return Flat vector of (x, y) coordinates for triangles (6 vertices per square, 2 triangles)
+    std::vector<float> getSquareTriangles() const
+    {
+        std::vector<float> triangles;
+        triangles.reserve(X * Y * 6 * 2); // 6 vertices * 2 coordinates per square
 
-}
+        for (int row = 0; row < Y; ++row)
+        {
+            for (int col = 0; col < X; ++col)
+            {
+                // Calculate position of this square (starting from -1, -1)
+                float x = -1.0f + col * (m_square_size_x + m_border_size_x);  // Start at -1
+                float y = -1.0f + row * (m_square_size_y + m_border_size_y);  // Start at -1
+
+                // Square corners
+                float x0 = x;
+                float y0 = y;
+                float x1 = x + m_square_size_x;
+                float y1 = y + m_square_size_y;
+
+                // First triangle: bottom-left, bottom-right, top-right
+                triangles.push_back(x0); triangles.push_back(y0); // bottom-left
+                triangles.push_back(x1); triangles.push_back(y0); // bottom-right
+                triangles.push_back(x1); triangles.push_back(y1); // top-right
+
+                // Second triangle: top-right, top-left, bottom-left
+                triangles.push_back(x1); triangles.push_back(y1); // top-right
+                triangles.push_back(x0); triangles.push_back(y1); // top-left
+                triangles.push_back(x0); triangles.push_back(y0); // bottom-left
+            }
+        }
+
+        return triangles;
+    }
+
+    /// @brief Generate triangle vertices for all borders (horizontal and vertical lines)
+    /// @return Flat vector of (x, y) coordinates for triangles
+    std::vector<float> getBorderTriangles() const
+    {
+        if (RATIO == 0 || m_border_size_x == 0.0f || m_border_size_y == 0.0f)
+        {
+            return {}; // No borders
+        }
+
+        std::vector<float> triangles;
+
+        // Horizontal borders (between rows)
+        for (int row = 0; row < Y - 1; ++row)
+        {
+            for (int col = 0; col < X; ++col)
+            {
+                float x = -1.0f + col * (m_square_size_x + m_border_size_x);  // Start at -1
+                float y = -1.0f + (row + 1) * m_square_size_y + row * m_border_size_y;  // Start at -1
+
+                float x0 = x;
+                float y0 = y;
+                float x1 = x + m_square_size_x;
+                float y1 = y + m_border_size_y;
+
+                // First triangle
+                triangles.push_back(x0); triangles.push_back(y0);
+                triangles.push_back(x1); triangles.push_back(y0);
+                triangles.push_back(x1); triangles.push_back(y1);
+
+                // Second triangle
+                triangles.push_back(x1); triangles.push_back(y1);
+                triangles.push_back(x0); triangles.push_back(y1);
+                triangles.push_back(x0); triangles.push_back(y0);
+            }
+        }
+
+        // Vertical borders (between columns)
+        for (int row = 0; row < Y; ++row)
+        {
+            for (int col = 0; col < X - 1; ++col)
+            {
+                float x = -1.0f + (col + 1) * m_square_size_x + col * m_border_size_x;  // Start at -1
+                float y = -1.0f + row * (m_square_size_y + m_border_size_y);  // Start at -1
+
+                float x0 = x;
+                float y0 = y;
+                float x1 = x + m_border_size_x;
+                float y1 = y + m_square_size_y;
+
+                // First triangle
+                triangles.push_back(x0); triangles.push_back(y0);
+                triangles.push_back(x1); triangles.push_back(y0);
+                triangles.push_back(x1); triangles.push_back(y1);
+
+                // Second triangle
+                triangles.push_back(x1); triangles.push_back(y1);
+                triangles.push_back(x0); triangles.push_back(y1);
+                triangles.push_back(x0); triangles.push_back(y0);
+            }
+        }
+
+        // Border intersections (grid crossing points)
+        for (int row = 0; row < Y - 1; ++row)
+        {
+            for (int col = 0; col < X - 1; ++col)
+            {
+                float x = -1.0f + (col + 1) * m_square_size_x + col * m_border_size_x;  // Start at -1
+                float y = -1.0f + (row + 1) * m_square_size_y + row * m_border_size_y;  // Start at -1
+
+                float x0 = x;
+                float y0 = y;
+                float x1 = x + m_border_size_x;
+                float y1 = y + m_border_size_y;
+
+                // First triangle
+                triangles.push_back(x0); triangles.push_back(y0);
+                triangles.push_back(x1); triangles.push_back(y0);
+                triangles.push_back(x1); triangles.push_back(y1);
+
+                // Second triangle
+                triangles.push_back(x1); triangles.push_back(y1);
+                triangles.push_back(x0); triangles.push_back(y1);
+                triangles.push_back(x0); triangles.push_back(y0);
+            }
+        }
+
+        return triangles;
+    }
+
+    /// @brief Generate all triangles (squares + borders combined)
+    /// @return Flat vector of (x, y) coordinates for all triangles
+    std::vector<float> getAllTriangles() const
+    {
+        auto squares = getSquareTriangles();
+        auto borders = getBorderTriangles();
+        
+        squares.insert(squares.end(), borders.begin(), borders.end());
+        return squares;
+    }
+
+private:
+    float m_square_size_x;
+    float m_square_size_y;
+    float m_border_size_x;
+    float m_border_size_y;
+};
 
 template <std::size_t N, std::size_t M>
 class Shape2D
