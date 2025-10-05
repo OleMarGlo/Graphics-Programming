@@ -2,7 +2,7 @@
 #include "Lab2Application.h"
 
 unsigned Lab2Application::Run() const {
-  const long DivisionX = 300, DivisionY = 300;
+  const long DivisionX = 8, DivisionY = 8;
 
   const std::string vertexShaderSrc = R"(
     #version 410 core
@@ -96,7 +96,6 @@ unsigned Lab2Application::Run() const {
       GL_STATIC_DRAW
   );
 
-  // Position attribute (location = 0)
   glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 0, (void*)0);
   glEnableVertexAttribArray(0);
 
