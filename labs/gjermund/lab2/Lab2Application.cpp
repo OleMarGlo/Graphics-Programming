@@ -52,7 +52,7 @@ unsigned Lab2Application::Run() const
 
     Draw(&tVertexArrayId, tBufferId, std::vector<float> (positions.begin(), positions.end()), std::vector<float> (triangleColors.begin(), triangleColors.end()));
 
-    const auto& square = GeometricTools::UnitSquare2D;
+    const auto& square = GeometricTools::BadUnitSquare2D;
 
     constexpr std::array<float, 6*4> squareColors = {
         1.0f, 1.0f, 0.0f, 1.0f, // yellow

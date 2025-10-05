@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.10)
-project(Lab2)
+project(Lab2-Gjermund)
 
 add_executable(${PROJECT_NAME} main.cpp
         Lab2Application.cpp)   # Generate an executable named HelloWorld from main.cpp [7]

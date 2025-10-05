@@ -21,11 +21,18 @@ GLFWApplication::~GLFWApplication()
     glfwTerminate();
 };
 
+void GLFWErrorCallback(int code, const char *description)
+{
+    std::cerr << "GLFW Error (0x" << std::hex << code << "): " << description << "\n";
+}
+
+
 /*
  * Initializes and creates a window
  */
 unsigned GLFWApplication::Init()
 {
+    glfwSetErrorCallback(GLFWErrorCallback);
     if (!glfwInit())
     {
         std::cerr << "Failed to initialize GLFW." << std::endl;

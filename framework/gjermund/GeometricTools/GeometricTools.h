@@ -9,10 +9,14 @@
 #include <vector>
 #include <stdexcept>
 
+#include "../../../external/glad/include/glad/glad.h"
+
 namespace GeometricTools
 {
     constexpr std::array<float, 3*2> UnitTriangle2D = {-0.5f, -0.5f, 0.5f, -0.5f, 0.0f, 0.5f};
-    constexpr std::array<float, 6*2> UnitSquare2D = {-0.5f, -0.5f, 0.5f, -0.5f, 0.5f, 0.5f, -0.5f, 0.5f, 0.5f, 0.5f, -0.5f, -0.5f};
+    constexpr std::array<float, 4*2> UnitSquare2D = {-0.5f, -0.5f, 0.5f, -0.5f, 0.5f, 0.5f, -0.5f, 0.5f};
+    constexpr std::array<float, 6*2> BadUnitSquare2D = {-0.5f, -0.5f, 0.5f, -0.5f, 0.5f, 0.5f, -0.5f, 0.5f, 0.5f, 0.5f, -0.5f, -0.5f};
+    void Draw(GLuint* vao, GLuint* vbo, const std::vector<float>& points, const std::vector<float>& colors);
 }
 
 /// @tparam X Number of squares in the x direction
