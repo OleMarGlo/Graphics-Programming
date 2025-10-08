@@ -79,20 +79,14 @@ unsigned Chess::Run() const {
   auto grid = GeometricTools::UnitGridGeometry2D<DivisionX, DivisionY>::Vertices;
   auto indices = GeometricTools::UnitGridTopologyTriangles<DivisionX, DivisionY>::indices;
 
-  // Create VAO and VBO for the grid
-  GLuint gridVAO;
-  glGenVertexArrays(1, &gridVAO);
-  glBindVertexArray(gridVAO);
+  auto gridIndexBuffer = std::make_shared<IndexBuffer>(indices.data(),indices.size());
+  auto gridBufferLayour = BufferLayout({{ShaderDataType::Float2, "position"}});
+  auto gridVertexBuffer = std::make_shared<VertexBuffer>(grid.data(), grid.size() * sizeof(float));
+  gridVertexBuffer->SetLayout(gridBufferLayour);
 
-
-  VertexBuffer gridBuffer(grid.data(), grid.size() * sizeof(float));
-  gridBuffer.Bind();
-
-  glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 0, (void*)0);
-  glEnableVertexAttribArray(0);
-
-  IndexBuffer indexBuffer((indices.data()), indices.size());
-  indexBuffer.Bind();
+  auto vertexArray = std::make_shared<VertexArray>();
+  vertexArray->AddVertexBuffer(gridVertexBuffer);
+  vertexArray->SetIndexBuffer(gridIndexBuffer);
 
   int squareColorLocation = glGetUniformLocation(shaderProgram, "color");
   int indicesPerSquare = 6;
@@ -106,6 +100,8 @@ unsigned Chess::Run() const {
   while (!glfwWindowShouldClose(window)) {
       glfwPollEvents();
       glClear(GL_COLOR_BUFFER_BIT);
+
+      vertexArray->Bind();
 
       // Get current key states
       int upState = glfwGetKey(window, GLFW_KEY_UP);
@@ -151,6 +147,9 @@ unsigned Chess::Run() const {
               );
           }
       }
+
+      vertexArray->Unbind();
+
       glfwSwapBuffers(window);
   }
   return EXIT_SUCCESS;

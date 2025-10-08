@@ -1,6 +1,9 @@
 add_library(Rendering 
     VertexBuffer/VertexBuffer.cpp
     IndexBuffer/IndexBuffer.cpp
+    BufferAttribute/BufferAttribute.h
+    BufferLayout/BufferLayout.h
+    VertexArray/VertexArray.cpp
 )
 add_library(Framework::Rendering ALIAS Rendering)
 target_include_directories(Rendering PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
