@@ -1,0 +1,3 @@
+add_library(SharedDatatypes INTERFACE)
+add_library(Framework::SharedDatatypes ALIAS SharedDatatypes)
+target_include_directories(SharedDatatypes INTERFACE ${CMAKE_CURRENT_SOURCE_DIR})

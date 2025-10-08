@@ -1,3 +1,4 @@
+#pragma once
 #include <array>
 #include <vector>
 
@@ -31,16 +32,16 @@ namespace GeometricTools {
 
     template<int DivisionsX, int DivisionsY>
     struct UnitGridTopologyTriangles {
-        static constexpr std::array<unsigned int, DivisionsX * DivisionsY * 2*3> indices = [](){
-            std::array<unsigned int, (DivisionsX * DivisionsY) * 2*3> indices = {};
+        static constexpr std::array<GLuint, DivisionsX * DivisionsY * 2*3> indices = [](){
+            std::array<GLuint, (DivisionsX * DivisionsY) * 2*3> indices = {};
             size_t index = 0;
 
             for(int i = 0; i < DivisionsX; ++i){
                 for(int j = 0; j < DivisionsY; ++j) {
-                    unsigned int topLeft = i * (DivisionsX + 1) + j;
-                    unsigned int topRight = topLeft + 1;
-                    unsigned int bottomLeft = topLeft + (DivisionsX + 1);
-                    unsigned int bottomRight = bottomLeft + 1;
+                    GLuint topLeft = i * (DivisionsX + 1) + j;
+                    GLuint topRight = topLeft + 1;
+                    GLuint bottomLeft = topLeft + (DivisionsX + 1);
+                    GLuint bottomRight = bottomLeft + 1;
 
                     indices[index++] = topLeft;
                     indices[index++] = bottomLeft;
