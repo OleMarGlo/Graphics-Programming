@@ -1,5 +1,6 @@
 #include "lab4.h"
 #include <glm/gtc/matrix_transform.hpp>
+#include <stb_image.h>
 
 unsigned Lab4::Run() const {
     const long DivisionX = 8, DivisionY = 8;
@@ -7,12 +8,16 @@ unsigned Lab4::Run() const {
     const std::string vertexShaderSrc = R"(
         #version 410 core
         layout(location = 0) in vec3 position;
+        layout(location = 1) in vec2 texCoord;
         uniform mat4 u_projection;
         uniform mat4 u_view;
         uniform mat4 u_model;
 
+        out vec2 v_TexCoord;
+
         void main() {
             gl_Position = u_projection * u_view * u_model * vec4(position, 1.0);
+            v_TexCoord = texCoord;
         }
     )";
 
@@ -20,8 +25,12 @@ unsigned Lab4::Run() const {
         #version 410 core
         out vec4 FragColor;
 
+        in vec2 v_TexCoord;
+
+        uniform sampler2D u_Texture;
+
         void main() {
-            FragColor = vec4(0.2, 0.7, 1.0, 1.0); // light blue
+            FragColor = texture(u_Texture, v_TexCoord);
         }
     )";
 
@@ -48,6 +57,7 @@ unsigned Lab4::Run() const {
     auto cubeIndexBuffer = std::make_shared<IndexBuffer>(cubeIndicies.data(), cubeIndicies.size());
     auto cubeBufferLayout = BufferLayout({
         {ShaderDataType::Float3, "position"},
+        {ShaderDataType::Float2, "texCoord"}
     });
     auto cubeVertexBuffer = std::make_shared<VertexBuffer>(cubeVerticies.data(), cubeVerticies.size() * sizeof(float));
     cubeVertexBuffer->SetLayout(cubeBufferLayout);
@@ -63,6 +73,9 @@ unsigned Lab4::Run() const {
     float rotationX = 0.0f;
     float rotationY = 0.0f;
     float rotationZ = 0.0f;
+
+    GLuint slot = 0;
+    this->LoadTexture(std::string(TEXTURES_DIR) + std::string("cube_texture.jpg"), slot);
 
     while (!glfwWindowShouldClose(window)) {
 
@@ -98,6 +111,7 @@ unsigned Lab4::Run() const {
         cubeShader->UploadUniformMat4("u_projection", projectionMatrix);
         cubeShader->UploadUniformMat4("u_view", viewMatrix);
         cubeShader->UploadUniformMat4("u_model", modelMatrix);
+        cubeShader->UploadUniformInt("u_Texture", slot);
 
         RenderCommands::DrawIndex(vertexArray, GL_TRIANGLES);
 
@@ -106,4 +120,33 @@ unsigned Lab4::Run() const {
     }
 
     return EXIT_SUCCESS;
+}
+
+GLuint Lab4::LoadTexture(const std::string& filepath, GLuint slot) const {
+    int width, height, bpp;
+    auto pixels = stbi_load(filepath.c_str(), &width, &height, &bpp, STBI_rgb_alpha);
+    if (!pixels) {
+        std::cerr << "Failed to load texture: " << filepath << std::endl;
+        return 0;
+    }
+
+    GLuint tex;
+    glGenTextures(1, &tex);
+
+    glActiveTexture(GL_TEXTURE0 + slot);
+    glBindTexture(GL_TEXTURE_2D, tex);
+
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
+
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
+
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+
+    if (pixels) {
+        stbi_image_free(pixels);
+    }
+
+    return tex;
 }

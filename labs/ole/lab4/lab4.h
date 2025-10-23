@@ -10,11 +10,12 @@
 #include <glad/glad.h>
 #include <GLFW/glfw3.h>
 #include <glm/common.hpp>
-
 class Lab4 : public GLFWApplication {
 public:
     Lab4(const std::string& name, const std::string& version)
         : GLFWApplication(name, version) {}
 
     unsigned Run() const override;
+
+    GLuint LoadTexture(const std::string& filepath, GLuint slot) const;
 };
