@@ -5,6 +5,7 @@
 #include "VertexArray/VertexArray.h"
 #include "BufferAttribute/BufferAttribute.h"
 #include "BufferLayout/BufferLayout.h"
+#include "Shaders/Shader.h"
 #include <glad/glad.h>
 #include <GLFW/glfw3.h>
 

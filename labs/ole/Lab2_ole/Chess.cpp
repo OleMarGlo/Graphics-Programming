@@ -1,156 +1,109 @@
-// Include the grid header
 #include "Chess.h"
 
 unsigned Chess::Run() const {
-  const long DivisionX = 8, DivisionY = 8;
+    const long DivisionX = 8, DivisionY = 8;
 
-  const std::string vertexShaderSrc = R"(
+    const std::string vertexShaderSrc = R"(
+        #version 410 core
+        layout(location = 0) in vec2 position;
+        layout(location = 1) in vec2 selected; 
+        out vec2 fragPos;
+        out vec2 fragPosSelected;
+        void main() {
+            gl_Position = vec4(position, 0.0, 1.0);
+            fragPos = position;
+            fragPosSelected = selected;
+        }
+    )";
+
+    const std::string fragmentShaderSrc = R"(
     #version 410 core
-
-    layout(location = 0) in vec2 position;
-    uniform vec3 color;
-
-    out vec3 vertexColor;
-
-    void main() {
-        gl_Position = vec4(position, 0.0, 1.0);
-        vertexColor = color;
-    }
-  )";
-
-  const std::string fragmentShaderSrc = R"(
-    #version 410 core
-
-    in vec3 vertexColor;
+    in vec2 fragPos;
     out vec4 FragColor;
 
+    uniform vec2 selected;
+
     void main() {
-        FragColor = vec4(vertexColor, 1.0);
+        int i = int((fragPos.x + 1.0) / 2.0 * 8.0);
+        int j = int((fragPos.y + 1.0) / 2.0 * 8.0);
+  
+        vec3 color;
+        if (i == int(selected.x) && j == int(selected.y))
+            color = vec3(0.0, 1.0, 0.0); // selected square
+        else if ((i + j) % 2 == 0)
+            color = vec3(1.0, 1.0, 1.0); // white
+        else
+           color = vec3(0.0, 0.0, 0.0); // black
+        FragColor = vec4(color, 1.0);
+      }
+    )";
+
+    auto chessBoardShader = std::make_shared<Shader>(vertexShaderSrc, fragmentShaderSrc);
+    chessBoardShader->Bind();
+
+    glEnable(GL_BLEND);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+
+    auto grid = GeometricTools::UnitGridGeometry2D<DivisionX, DivisionY>::Vertices;
+    auto indices = GeometricTools::UnitGridTopologyTriangles<DivisionX, DivisionY>::indices;
+
+    auto gridIndexBuffer = std::make_shared<IndexBuffer>(indices.data(), indices.size());
+    auto gridBufferLayout = BufferLayout({
+        {ShaderDataType::Float2, "position"},
+    });
+    auto gridVertexBuffer = std::make_shared<VertexBuffer>(grid.data(), grid.size() * sizeof(float));
+    gridVertexBuffer->SetLayout(gridBufferLayout);
+
+    auto vertexArray = std::make_shared<VertexArray>();
+    vertexArray->AddVertexBuffer(gridVertexBuffer);
+    vertexArray->SetIndexBuffer(gridIndexBuffer);
+
+    int selected[2] = {0, 0}; // row, col
+    bool keyPressedUp = false, keyPressedDown = false, keyPressedLeft = false, keyPressedRight = false;
+
+    while (!glfwWindowShouldClose(window)) {
+        glfwPollEvents();
+        glClear(GL_COLOR_BUFFER_BIT);
+
+        vertexArray->Bind();
+
+        int upState = glfwGetKey(window, GLFW_KEY_UP);
+        int downState = glfwGetKey(window, GLFW_KEY_DOWN);
+        int leftState = glfwGetKey(window, GLFW_KEY_LEFT);
+        int rightState = glfwGetKey(window, GLFW_KEY_RIGHT);
+
+        if (upState == GLFW_PRESS && !keyPressedUp) {
+            selected[0] = (selected[0] < DivisionY - 1) ? selected[0] + 1 : 0;
+            keyPressedUp = true;
+        }
+        if (upState == GLFW_RELEASE) keyPressedUp = false;
+
+        if (downState == GLFW_PRESS && !keyPressedDown) {
+            selected[0] = (selected[0] > 0) ? selected[0] - 1 : DivisionY - 1;
+            keyPressedDown = true;
+        }
+        if (downState == GLFW_RELEASE) keyPressedDown = false;
+
+        if (leftState == GLFW_PRESS && !keyPressedLeft) {
+            selected[1] = (selected[1] > 0) ? selected[1] - 1 : DivisionX - 1;
+            keyPressedLeft = true;
+        }
+        if (leftState == GLFW_RELEASE) keyPressedLeft = false;
+
+        if (rightState == GLFW_PRESS && !keyPressedRight) {
+            selected[1] = (selected[1] < DivisionX - 1) ? selected[1] + 1 : 0;
+            keyPressedRight = true;
+        }
+        if (rightState == GLFW_RELEASE) keyPressedRight = false;
+
+        // Upload selected square to shader
+        chessBoardShader->UploadUniformFloat2("selected", glm::ivec2(selected[1], selected[0]));
+
+        glDrawElements(GL_TRIANGLES, indices.size(), GL_UNSIGNED_INT, nullptr);
+
+        vertexArray->Unbind();
+        glfwSwapBuffers(window);
     }
-  )";
 
-  auto vertexShader = glCreateShader(GL_VERTEX_SHADER);
-  const GLchar* vss = vertexShaderSrc.c_str();
-  glShaderSource(vertexShader, 1, &vss, nullptr);
-  glCompileShader(vertexShader);
-  GLint success;
-  glGetShaderiv(vertexShader, GL_COMPILE_STATUS, &success);
-  if (!success) {
-    char infoLog[512];
-    glGetShaderInfoLog(vertexShader, 512, nullptr, infoLog);
-    std::cerr << "Vertex shader compilation failed:\n" << infoLog << std::endl;
-    glfwTerminate();
-    return EXIT_FAILURE;
-  }
-
-  auto fragmentShader = glCreateShader(GL_FRAGMENT_SHADER);
-  const GLchar* fss = fragmentShaderSrc.c_str();
-  glShaderSource(fragmentShader, 1, &fss, nullptr);
-  glCompileShader(fragmentShader);
-  glGetShaderiv(fragmentShader, GL_COMPILE_STATUS, &success);
-  if (!success) {
-    char infoLog[512];
-    glGetShaderInfoLog(fragmentShader, 512, nullptr, infoLog);
-    std::cerr << "Fragment shader compilation failed:\n" << infoLog << std::endl;
-    glfwTerminate();
-    return EXIT_FAILURE;
-  }
-
-  auto shaderProgram = glCreateProgram();
-  glAttachShader(shaderProgram, vertexShader);
-  glAttachShader(shaderProgram, fragmentShader);
-  glLinkProgram(shaderProgram);
-  glGetProgramiv(shaderProgram, GL_LINK_STATUS, &success);
-  if (!success) {
-    char infoLog[512];
-    glGetProgramInfoLog(shaderProgram, 512, nullptr, infoLog);
-    std::cerr << "Shader program linking failed:\n" << infoLog << std::endl;
-    glfwTerminate();
-    return EXIT_FAILURE;
-  }
-
-  glDeleteShader(vertexShader);
-  glDeleteShader(fragmentShader);
-
-  glUseProgram(shaderProgram);
-  glEnable(GL_BLEND);
-  glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-
-  auto grid = GeometricTools::UnitGridGeometry2D<DivisionX, DivisionY>::Vertices;
-  auto indices = GeometricTools::UnitGridTopologyTriangles<DivisionX, DivisionY>::indices;
-
-  auto gridIndexBuffer = std::make_shared<IndexBuffer>(indices.data(),indices.size());
-  auto gridBufferLayour = BufferLayout({{ShaderDataType::Float2, "position"}});
-  auto gridVertexBuffer = std::make_shared<VertexBuffer>(grid.data(), grid.size() * sizeof(float));
-  gridVertexBuffer->SetLayout(gridBufferLayour);
-
-  auto vertexArray = std::make_shared<VertexArray>();
-  vertexArray->AddVertexBuffer(gridVertexBuffer);
-  vertexArray->SetIndexBuffer(gridIndexBuffer);
-
-  int squareColorLocation = glGetUniformLocation(shaderProgram, "color");
-  int indicesPerSquare = 6;
-
-  int selected[2] = {0, 0};
-  bool keyPressedUp = false, 
-    keyPressedDown = false, 
-    keyPressedLeft = false, 
-    keyPressedRight = false;
-
-  while (!glfwWindowShouldClose(window)) {
-      glfwPollEvents();
-      glClear(GL_COLOR_BUFFER_BIT);
-
-      vertexArray->Bind();
-
-      // Get current key states
-      int upState = glfwGetKey(window, GLFW_KEY_UP);
-      int downState = glfwGetKey(window, GLFW_KEY_DOWN);
-      int leftState = glfwGetKey(window, GLFW_KEY_LEFT);
-      int rightState = glfwGetKey(window, GLFW_KEY_RIGHT);
-
-      if (downState == GLFW_PRESS && !keyPressedDown) {
-          selected[0] = (selected[0] > 0) ? selected[0] - 1 : DivisionY - 1;
-      }
-      keyPressedDown = (downState == GLFW_PRESS);
-
-      if (upState == GLFW_PRESS && !keyPressedUp) {
-          selected[0] = (selected[0] < DivisionY - 1) ? selected[0] + 1 : 0;
-      }
-      keyPressedUp = (upState == GLFW_PRESS);
-
-      if (leftState == GLFW_PRESS && !keyPressedLeft) {
-          selected[1] = (selected[1] > 0) ? selected[1] - 1 : DivisionX - 1;
-      }
-      keyPressedLeft = (leftState == GLFW_PRESS);
-
-      if (rightState == GLFW_PRESS && !keyPressedRight) {
-          selected[1] = (selected[1] < DivisionX - 1) ? selected[1] + 1 : 0;
-      }
-      keyPressedRight = (rightState == GLFW_PRESS);
-
-      for (int i = 0; i < DivisionY; ++i) {
-          for (int j = 0; j < DivisionX; ++j) {
-              int squareIndex = i * DivisionX + j;
-              if (i == selected[0] && j == selected[1]){
-                glUniform3f(squareColorLocation, 0.0f, 1.0f, 0.0f);
-              }else if ((i + j) % 2 != 0) {
-                glUniform3f(squareColorLocation, 1.0f, 1.0f, 1.0f);
-              } else {
-                glUniform3f(squareColorLocation, 0.0f, 0.0f, 0.0f);
-              }
-              glDrawElements(
-                  GL_TRIANGLES,
-                  indicesPerSquare,
-                  GL_UNSIGNED_INT,
-                  (void*)(squareIndex * indicesPerSquare * sizeof(unsigned int))
-              );
-          }
-      }
-
-      vertexArray->Unbind();
-
-      glfwSwapBuffers(window);
-  }
-  return EXIT_SUCCESS;
+    return EXIT_SUCCESS;
 }
