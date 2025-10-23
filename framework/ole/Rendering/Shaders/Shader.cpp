@@ -1,0 +1,63 @@
+#include "Shader.h"
+
+Shader::Shader(const std::string &vertexSrc, const std::string &fragmentSrc)
+{
+    CompileShader(GL_VERTEX_SHADER, vertexSrc);
+    CompileShader(GL_FRAGMENT_SHADER, fragmentSrc);
+
+    ShaderProgram = glCreateProgram();
+    glAttachShader(ShaderProgram, VertexShader);
+    glAttachShader(ShaderProgram, FragmentShader);
+    glLinkProgram(ShaderProgram);
+
+    GLint success;
+    glGetProgramiv(ShaderProgram, GL_LINK_STATUS, &success);
+    if (!success) {
+        char infoLog[512];
+        glGetProgramInfoLog(ShaderProgram, 512, nullptr, infoLog);
+        std::cerr << "Shader program linking failed:\n" << infoLog << std::endl;
+    }
+
+    glDeleteShader(VertexShader);
+    glDeleteShader(FragmentShader);
+}
+
+Shader::~Shader()
+{
+    glDeleteProgram(ShaderProgram);
+}
+
+void Shader::Bind() const
+{
+    glUseProgram(ShaderProgram);
+}
+
+void Shader::Unbind() const
+{
+    glUseProgram(0);
+}
+
+void Shader::UploadUniformFloat2(const std::string& name, const glm::vec2& vector)
+{
+    GLint location = glGetUniformLocation(ShaderProgram, name.c_str());
+    glUniform2f(location, vector.x, vector.y);
+}
+
+void Shader::CompileShader(GLenum shaderType, const std::string &compileSrc)
+{
+    GLuint shader = glCreateShader(shaderType);
+    const GLchar* src = compileSrc.c_str();
+    glShaderSource(shader, 1, &src, nullptr);
+    glCompileShader(shader);
+
+    GLint success;
+    glGetShaderiv(shader, GL_COMPILE_STATUS, &success);
+    if (!success) {
+        char infoLog[512];
+        glGetShaderInfoLog(shader, 512, nullptr, infoLog);
+        std::cerr << "Vertex shader compilation failed:\n" << infoLog << std::endl;
+    }
+
+    if(shaderType == GL_VERTEX_SHADER) VertexShader = shader;
+    else if (shaderType == GL_FRAGMENT_SHADER) FragmentShader = shader;
+}
