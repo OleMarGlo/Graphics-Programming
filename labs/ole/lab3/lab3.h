@@ -10,9 +10,9 @@
 #include <GLFW/glfw3.h>
 #include <glm/common.hpp>
 
-class Chess : public GLFWApplication {
+class Lab3 : public GLFWApplication {
 public:
-    Chess(const std::string& name, const std::string& version)
+    Lab3(const std::string& name, const std::string& version)
         : GLFWApplication(name, version) {}
 
     unsigned Run() const override;

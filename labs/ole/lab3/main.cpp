@@ -1,9 +1,9 @@
 #include <iostream>
-#include "Chess.h"
+#include "lab3.h"
 
 int main(int argc, char *argv[])
 {
-    Chess app("Lab3", "1.0");
+    Lab3 app("Lab3", "1.0");
 
     if(app.Init() == EXIT_FAILURE)
     {
