@@ -4,14 +4,14 @@
 
 namespace GeometricTools {
     constexpr std::array<float, 8 * 3> UnitCube = {
-        -0.5f, -0.5f, -0.5f, // 0: left-bottom-back
-         0.5f, -0.5f, -0.5f, // 1: right-bottom-back
-         0.5f,  0.5f, -0.5f, // 2: right-top-back
-        -0.5f,  0.5f, -0.5f, // 3: left-top-back
-        -0.5f, -0.5f,  0.5f, // 4: left-bottom-front
-         0.5f, -0.5f,  0.5f, // 5: right-bottom-front
-         0.5f,  0.5f,  0.5f, // 6: right-top-front
-        -0.5f,  0.5f,  0.5f  // 7: left-top-front
+        -1.0f, -1.0f, -1.0f, // 0: left-bottom-back
+         1.0f, -1.0f, -1.0f, // 1: right-bottom-back
+         1.0f,  1.0f, -1.0f, // 2: right-top-back
+        -1.0f,  1.0f, -1.0f, // 3: left-top-back
+        -1.0f, -1.0f,  1.0f, // 4: left-bottom-front
+         1.0f, -1.0f,  1.0f, // 5: right-bottom-front
+         1.0f,  1.0f,  1.0f, // 6: right-top-front
+        -1.0f,  1.0f,  1.0f  // 7: left-top-front
     };
 
     constexpr std::array<GLuint, 36> UnitCubeIndices = {

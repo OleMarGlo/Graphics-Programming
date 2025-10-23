@@ -36,8 +36,6 @@ unsigned Lab3::Run() const {
     glm::vec3 cameraUp    = glm::vec3(0.0f, 1.0f, 0.0f);
     glm::mat4 viewMatrix  = glm::lookAt(cameraPos, cameraTarget, cameraUp);
 
-    glm::mat4 modelMatrix = glm::mat4(1.0f);
-
     auto cubeShader = std::make_shared<Shader>(vertexShaderSrc, fragmentShaderSrc);
     cubeShader->Bind();
 
@@ -91,7 +89,7 @@ unsigned Lab3::Run() const {
         glDrawElements(GL_TRIANGLES, cubeIndicies.size(), GL_UNSIGNED_INT, nullptr);
 
         glm::mat4 modelMatrix = glm::mat4(1.0f);
-        // First rotate around Y (global up), then X (global right)
+
         modelMatrix = glm::rotate(modelMatrix, rotationY, glm::vec3(0.0f, 1.0f, 0.0f));
         modelMatrix = glm::rotate(modelMatrix, rotationX, glm::vec3(1.0f, 0.0f, 0.0f));
         modelMatrix = glm::rotate(modelMatrix, rotationZ, glm::vec3(0.0f, 0.0f, 1.0f));
