@@ -67,3 +67,9 @@ void Shader::CompileShader(GLenum shaderType, const std::string &compileSrc)
     if(shaderType == GL_VERTEX_SHADER) VertexShader = shader;
     else if (shaderType == GL_FRAGMENT_SHADER) FragmentShader = shader;
 }
+
+void Shader::UploadUniformInt(const std::string& name, int value)
+{
+    GLint location = glGetUniformLocation(ShaderProgram, name.c_str());
+    glUniform1i(location, value);
+}

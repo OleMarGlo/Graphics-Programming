@@ -16,6 +16,7 @@ public:
   void Unbind() const;
   void UploadUniformFloat2(const std::string& name, const glm::vec2& vector);
   void UploadUniformMat4(const std::string& name, const glm::mat4& matrix);
+  void UploadUniformInt(const std::string& name, int value);
 
 private:
   GLuint VertexShader;
