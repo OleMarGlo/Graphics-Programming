@@ -44,7 +44,7 @@ unsigned Chess::Run() const {
     float fov = glm::radians(45.0f);
     float aspect = 1.0f;
     float near = 1.0f;
-    float far = 10.0f;
+    float far = -10.0f;
 
     glm::mat4 projectionMatrix = glm::perspective(fov, aspect, near, far);
     glm::vec3 cameraPos   = glm::vec3(0.0f, 0.0f, 5.0f);
@@ -121,9 +121,7 @@ unsigned Chess::Run() const {
         if (glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS) cameraPos.x += 0.25f;
         viewMatrix = glm::lookAt(cameraPos, cameraTarget, cameraUp);
 
-        // Upload selected square to shader
         chessBoardShader->UploadUniformFloat2("selected", glm::ivec2(selected[1], selected[0]));
-
         chessBoardShader->UploadUniformMat4("u_projection", projectionMatrix);
         chessBoardShader->UploadUniformMat4("u_view", viewMatrix);
         chessBoardShader->UploadUniformMat4("u_model", modelMatrix);

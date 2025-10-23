@@ -3,6 +3,32 @@
 #include <vector>
 
 namespace GeometricTools {
+    constexpr std::array<float, 8 * 3> UnitCube3D = {
+        -0.5f, -0.5f, -0.5f, // 0: left-bottom-back
+        0.5f, -0.5f, -0.5f, // 1: right-bottom-back
+        0.5f,  0.5f, -0.5f, // 2: right-top-back
+        -0.5f,  0.5f, -0.5f, // 3: left-top-back
+        -0.5f, -0.5f,  0.5f, // 4: left-bottom-front
+        0.5f, -0.5f,  0.5f, // 5: right-bottom-front
+        0.5f,  0.5f,  0.5f, // 6: right-top-front
+        -0.5f,  0.5f,  0.5f  // 7: left-top-front
+    }
+
+    constexpr std::array<GLuint, 36> UnitCubeIndices = {
+    // Back face
+    0, 1, 2, 2, 3, 0,
+    // Front face
+    4, 5, 6, 6, 7, 4,
+    // Left face
+    0, 3, 7, 7, 4, 0,
+    // Right face
+    1, 5, 6, 6, 2, 1,
+    // Bottom face
+    0, 1, 5, 5, 4, 0,
+    // Top face
+    3, 2, 6, 6, 7, 3
+};
+
     constexpr std::array<float, 3*2> UnitTriangle2D = {-0.5f, -0.5f, 0.5f, -0.5f, 0.0f, 0.5f};
     constexpr std::array<float, 2*6> UnitSquare2D = {
         -0.5f, -0.5f, // bottom left
