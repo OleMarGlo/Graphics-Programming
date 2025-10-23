@@ -1,14 +1,20 @@
 #include "Chess.h"
+#include <glm/gtc/matrix_transform.hpp>
 
 unsigned Chess::Run() const {
     const long DivisionX = 8, DivisionY = 8;
+
 
     const std::string vertexShaderSrc = R"(
         #version 410 core
         layout(location = 0) in vec2 position;
         out vec2 fragPos;
+        uniform mat4 u_projection;
+        uniform mat4 u_view;
+        uniform mat4 u_model;
+
         void main() {
-            gl_Position = vec4(position, 0.0, 1.0);
+            gl_Position = u_projection * u_view * u_model * vec4(position, 0.0, 1.0);
             fragPos = position;
         }
     )";
@@ -34,6 +40,22 @@ unsigned Chess::Run() const {
         FragColor = vec4(color, 1.0);
       }
     )";
+
+    float fov = glm::radians(45.0f);
+    float aspect = 1.0f;
+    float near = 1.0f;
+    float far = 10.0f;
+
+    glm::mat4 projectionMatrix = glm::perspective(fov, aspect, near, far);
+    glm::vec3 cameraPos   = glm::vec3(0.0f, 0.0f, 5.0f);
+    glm::vec3 cameraTarget= glm::vec3(0.0f, 0.0f, 0.0f);
+    glm::vec3 cameraUp    = glm::vec3(0.0f, 1.0f, 0.0f);
+    glm::mat4 viewMatrix  = glm::lookAt(cameraPos, cameraTarget, cameraUp);
+
+    glm::mat4 modelMatrix = glm::mat4(1.0f);
+    modelMatrix = glm::translate(modelMatrix, glm::vec3(0.0f, 0.0f, 0.0f));
+    modelMatrix = glm::rotate(modelMatrix, glm::radians(0.0f), glm::vec3(0.0f, 0.0f, 1.0f));
+    modelMatrix = glm::scale(modelMatrix, glm::vec3(1.0f, 1.0f, 1.0f));
 
     auto chessBoardShader = std::make_shared<Shader>(vertexShaderSrc, fragmentShaderSrc);
     chessBoardShader->Bind();
@@ -93,8 +115,18 @@ unsigned Chess::Run() const {
         }
         if (rightState == GLFW_RELEASE) keyPressedRight = false;
 
+        if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS) cameraPos.z -= 0.15f;
+        if (glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS) cameraPos.z += 0.15f;
+        if (glfwGetKey(window, GLFW_KEY_A) == GLFW_PRESS) cameraPos.x -= 0.25f;
+        if (glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS) cameraPos.x += 0.25f;
+        viewMatrix = glm::lookAt(cameraPos, cameraTarget, cameraUp);
+
         // Upload selected square to shader
         chessBoardShader->UploadUniformFloat2("selected", glm::ivec2(selected[1], selected[0]));
+
+        chessBoardShader->UploadUniformMat4("u_projection", projectionMatrix);
+        chessBoardShader->UploadUniformMat4("u_view", viewMatrix);
+        chessBoardShader->UploadUniformMat4("u_model", modelMatrix);
 
         glDrawElements(GL_TRIANGLES, indices.size(), GL_UNSIGNED_INT, nullptr);
 

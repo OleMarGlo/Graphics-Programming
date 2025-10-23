@@ -8,6 +8,7 @@
 #include "Shaders/Shader.h"
 #include <glad/glad.h>
 #include <GLFW/glfw3.h>
+#include <glm/common.hpp>
 
 class Chess : public GLFWApplication {
 public:
