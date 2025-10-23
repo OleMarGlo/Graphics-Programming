@@ -70,9 +70,18 @@ unsigned Lab3::Run() const {
 
         RenderCommands::Clear();
 
-        RenderCommands::SetPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
-        RenderCommands::SetSolidMode(GL_FRONT_AND_BACK, GL_FILL);
         vertexArray->Bind();
+
+        // Draw solid cube
+        RenderCommands::SetPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
+        RenderCommands::DrawIndex(vertexArray, GL_TRIANGLES);
+
+        // Draw wireframe cube
+        RenderCommands::SetPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
+        RenderCommands::DrawIndex(vertexArray, GL_TRIANGLES);
+
+        // Optionally restore to fill mode for next frame
+        RenderCommands::SetPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
 
         if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS) cameraPos.z -= 0.15f;
         if (glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS) cameraPos.z += 0.15f;
@@ -99,7 +108,6 @@ unsigned Lab3::Run() const {
         cubeShader->UploadUniformMat4("u_view", viewMatrix);
         cubeShader->UploadUniformMat4("u_model", modelMatrix);
 
-        RenderCommands::DrawIndex(vertexArray, GL_TRIANGLES);
 
         vertexArray->Unbind();
         glfwSwapBuffers(window);
