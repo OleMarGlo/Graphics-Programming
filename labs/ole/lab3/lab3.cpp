@@ -56,7 +56,7 @@ unsigned Lab3::Run() const {
     vertexArray->AddVertexBuffer(cubeVertexBuffer);
     vertexArray->SetIndexBuffer(cubeIndexBuffer);
 
-    glEnable(GL_DEPTH_TEST);   
+    glEnable(GL_DEPTH_TEST);
 
     bool keyPressedUp = false, keyPressedDown = false, keyPressedLeft = false, keyPressedRight = false;
 
@@ -67,8 +67,11 @@ unsigned Lab3::Run() const {
     while (!glfwWindowShouldClose(window)) {
 
         glfwPollEvents();
-        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
+        RenderCommands::Clear();
+
+        RenderCommands::SetPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
+        RenderCommands::SetSolidMode(GL_FRONT_AND_BACK, GL_FILL);
         vertexArray->Bind();
 
         if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS) cameraPos.z -= 0.15f;
@@ -85,8 +88,6 @@ unsigned Lab3::Run() const {
 
         viewMatrix = glm::lookAt(cameraPos, cameraTarget, cameraUp);
         
-        glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
-        glDrawElements(GL_TRIANGLES, cubeIndicies.size(), GL_UNSIGNED_INT, nullptr);
 
         glm::mat4 modelMatrix = glm::mat4(1.0f);
 
@@ -97,6 +98,8 @@ unsigned Lab3::Run() const {
         cubeShader->UploadUniformMat4("u_projection", projectionMatrix);
         cubeShader->UploadUniformMat4("u_view", viewMatrix);
         cubeShader->UploadUniformMat4("u_model", modelMatrix);
+
+        RenderCommands::DrawIndex(vertexArray, GL_TRIANGLES);
 
         vertexArray->Unbind();
         glfwSwapBuffers(window);
