@@ -6,13 +6,10 @@ unsigned Chess::Run() const {
     const std::string vertexShaderSrc = R"(
         #version 410 core
         layout(location = 0) in vec2 position;
-        layout(location = 1) in vec2 selected; 
         out vec2 fragPos;
-        out vec2 fragPosSelected;
         void main() {
             gl_Position = vec4(position, 0.0, 1.0);
             fragPos = position;
-            fragPosSelected = selected;
         }
     )";
 
