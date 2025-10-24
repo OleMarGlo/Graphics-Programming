@@ -183,13 +183,11 @@ const std::string fragmentShaderSrc = R"(
         
         glm::vec4 cubeTint = glm::vec4(1.0f, 1.0f, 1.0f, 0.7f);
 
-        // Color presets on number keys
         if (glfwGetKey(window, GLFW_KEY_1) == GLFW_PRESS) cubeTint = glm::vec4(1.0f, 1.0f, 1.0f, 0.7f); // white
         if (glfwGetKey(window, GLFW_KEY_2) == GLFW_PRESS) cubeTint = glm::vec4(1.0f, 0.2f, 0.2f, 0.7f); // red
         if (glfwGetKey(window, GLFW_KEY_3) == GLFW_PRESS) cubeTint = glm::vec4(0.2f, 1.0f, 0.2f, 0.7f); // green
         if (glfwGetKey(window, GLFW_KEY_4) == GLFW_PRESS) cubeTint = glm::vec4(0.2f, 0.2f, 1.0f, 0.7f); // blue
 
-        // Optional: adjust alpha with +/- for finer control
         if (glfwGetKey(window, GLFW_KEY_KP_ADD) == GLFW_PRESS || glfwGetKey(window, GLFW_KEY_EQUAL) == GLFW_PRESS) {
             cubeTint.a = glm::clamp(cubeTint.a + 0.01f, 0.0f, 1.0f);
         }

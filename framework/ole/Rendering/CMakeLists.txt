@@ -6,6 +6,7 @@ add_library(Rendering
     VertexArray/VertexArray.cpp
     Shaders/Shader.cpp
     RenderCommands.h
+    TextureManager/TextureManager.h
 )
 add_library(Framework::Rendering ALIAS Rendering)
 target_include_directories(Rendering PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
