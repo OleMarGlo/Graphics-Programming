@@ -16,7 +16,7 @@ unsigned Lab4::Run() const {
         out vec2 v_TexCoord;
 
         void main() {
-            gl_Position = u_projection * u_view * u_model * vec4(position, 1.0);
+            gl_Position = u_projection * u_view * u_model * vec4(position.x, 0.0, position.y, 1.0);
             v_TexCoord = texCoord;
         }
     )";
@@ -34,48 +34,45 @@ unsigned Lab4::Run() const {
         }
     )";
 
+    auto shader = std::make_shared<Shader>(vertexShaderSrc, fragmentShaderSrc);
+    shader->Bind();
+
+    glEnable(GL_BLEND);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+
     float fov = glm::radians(45.0f);
     float aspect = 1.0f;
     float near = 1.0f;
     float far = -10.0f;
 
     glm::mat4 projectionMatrix = glm::perspective(fov, aspect, near, far);
-    glm::vec3 cameraPos   = glm::vec3(0.0f, 0.0f, 5.0f);
+    glm::vec3 cameraPos   = glm::vec3(0.0f, 3.0f, 5.0f);
     glm::vec3 cameraTarget= glm::vec3(0.0f, 0.0f, 0.0f);
     glm::vec3 cameraUp    = glm::vec3(0.0f, 1.0f, 0.0f);
     glm::mat4 viewMatrix  = glm::lookAt(cameraPos, cameraTarget, cameraUp);
 
-    auto cubeShader = std::make_shared<Shader>(vertexShaderSrc, fragmentShaderSrc);
-    cubeShader->Bind();
+    auto floor = GeometricTools::UnitGridGeometry2DWTCoords<DivisionX, DivisionY>::Vertices;
+    auto indices = GeometricTools::UnitGridTopologyTriangles<DivisionX, DivisionY>::indices;
 
-    glEnable(GL_BLEND);
-    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-
-    auto cubeVerticies = GeometricTools::UnitCube;
-    auto cubeIndicies = GeometricTools::UnitCubeIndices;
-
-    auto cubeIndexBuffer = std::make_shared<IndexBuffer>(cubeIndicies.data(), cubeIndicies.size());
-    auto cubeBufferLayout = BufferLayout({
-        {ShaderDataType::Float3, "position"},
-        {ShaderDataType::Float2, "texCoord"}
+    auto floorIndexBuffer = std::make_shared<IndexBuffer>(indices.data(), indices.size());
+    auto floorBufferLayout = BufferLayout({
+        {ShaderDataType::Float2, "position"},
+        {ShaderDataType::Float2, "texCoord"},
     });
-    auto cubeVertexBuffer = std::make_shared<VertexBuffer>(cubeVerticies.data(), cubeVerticies.size() * sizeof(float));
-    cubeVertexBuffer->SetLayout(cubeBufferLayout);
+    auto floorVertexBuffer = std::make_shared<VertexBuffer>(floor.data(), floor.size() * sizeof(float));
+    floorVertexBuffer->SetLayout(floorBufferLayout);
 
     auto vertexArray = std::make_shared<VertexArray>();
-    vertexArray->AddVertexBuffer(cubeVertexBuffer);
-    vertexArray->SetIndexBuffer(cubeIndexBuffer);
-
-    glEnable(GL_DEPTH_TEST);
-
-    bool keyPressedUp = false, keyPressedDown = false, keyPressedLeft = false, keyPressedRight = false;
+    vertexArray->AddVertexBuffer(floorVertexBuffer);
+    vertexArray->SetIndexBuffer(floorIndexBuffer);
 
     float rotationX = 0.0f;
     float rotationY = 0.0f;
     float rotationZ = 0.0f;
 
     GLuint slot = 0;
-    this->LoadTexture(std::string(TEXTURES_DIR) + std::string("cube_texture.jpg"), slot);
+    this->LoadTexture(std::string(TEXTURES_DIR) + std::string("floor_texture.png"), slot);
+
 
     while (!glfwWindowShouldClose(window)) {
 
@@ -104,14 +101,17 @@ unsigned Lab4::Run() const {
 
         glm::mat4 modelMatrix = glm::mat4(1.0f);
 
+        modelMatrix = glm::translate(modelMatrix, glm::vec3(0.0f, -0.5f, 0.0f));
+        modelMatrix = glm::scale(modelMatrix, glm::vec3(5.0f, 1.0f, 5.0f));
+
         modelMatrix = glm::rotate(modelMatrix, rotationY, glm::vec3(0.0f, 1.0f, 0.0f));
         modelMatrix = glm::rotate(modelMatrix, rotationX, glm::vec3(1.0f, 0.0f, 0.0f));
         modelMatrix = glm::rotate(modelMatrix, rotationZ, glm::vec3(0.0f, 0.0f, 1.0f));
                 
-        cubeShader->UploadUniformMat4("u_projection", projectionMatrix);
-        cubeShader->UploadUniformMat4("u_view", viewMatrix);
-        cubeShader->UploadUniformMat4("u_model", modelMatrix);
-        cubeShader->UploadUniformInt("u_Texture", slot);
+        shader->UploadUniformMat4("u_projection", projectionMatrix);
+        shader->UploadUniformMat4("u_view", viewMatrix);
+        shader->UploadUniformMat4("u_model", modelMatrix);
+        shader->UploadUniformInt("u_Texture", slot);
 
         RenderCommands::DrawIndex(vertexArray, GL_TRIANGLES);
 

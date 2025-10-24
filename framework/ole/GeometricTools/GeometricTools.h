@@ -4,58 +4,93 @@
 
 namespace GeometricTools {
     template<unsigned int X, unsigned int Y>
-    constexpr std::array<float, (X + 1) * (Y + 1)*(2+2)> UnitGridGeometry2DWTCoords()
-    {
-        std::array<float, (X + 1) * (Y + 1)*(2+2)> vertices = {};
-        float dx = 2.0f / X;
-        float dy = 2.0f / Y;
-        float dtx = 1.0f / X;
-        float dty = 1.0f / Y;
+    struct UnitGridGeometry2DWTCoords {
+        static constexpr std::array<float, (X + 1) * (Y + 1) * 4> Vertices = []() {
+            std::array<float, (X + 1) * (Y + 1) * 4> vertices = {};
+            float dx = 2.0f / X;
+            float dy = 2.0f / Y;
+            float dtx = 1.0f / X;
+            float dty = 1.0f / Y;
 
-        size_t index = 0;
-        for (unsigned int i = 0; i <= Y; ++i) {
-            for (unsigned int j = 0; j <= X; ++j) {
-                vertices[index++] = -1.0f + j * dx; // position x
-                vertices[index++] = -1.0f + i * dy; // position y
-                vertices[index++] = j * dtx;        // texCoord u
-                vertices[index++] = i * dty;        // texCoord v
+            size_t index = 0;
+            for (unsigned int i = 0; i <= Y; ++i) {
+                for (unsigned int j = 0; j <= X; ++j) {
+                    vertices[index++] = -1.0f + j * dx; // position x
+                    vertices[index++] = -1.0f + i * dy; // position y
+                    vertices[index++] = j * dtx;        // texCoord u
+                    vertices[index++] = i * dty;        // texCoord v
+                }
             }
-        }
-        return vertices;
-    }
+            return vertices;
+        }();
+    };
 
-constexpr std::array<float, 6 * 4 * 5> UnitCube = {
-    // Back face
-    -0.5f, -0.5f, -0.5f, 0.0f, 0.0f, // 0
-     0.5f, -0.5f, -0.5f, 1.0f, 0.0f, // 1
-     0.5f,  0.5f, -0.5f, 1.0f, 1.0f, // 2
-    -0.5f,  0.5f, -0.5f, 0.0f, 1.0f, // 3
-    // Front face
-    -0.5f, -0.5f,  0.5f, 0.0f, 0.0f, // 4
-     0.5f, -0.5f,  0.5f, 1.0f, 0.0f, // 5
-     0.5f,  0.5f,  0.5f, 1.0f, 1.0f, // 6
-    -0.5f,  0.5f,  0.5f, 0.0f, 1.0f, // 7
-    // Left face
-    -0.5f, -0.5f, -0.5f, 0.0f, 0.0f, // 8
-    -0.5f,  0.5f, -0.5f, 1.0f, 0.0f, // 9
-    -0.5f,  0.5f,  0.5f, 1.0f, 1.0f, // 10
-    -0.5f, -0.5f,  0.5f, 0.0f, 1.0f, // 11
-    // Right face
-     0.5f, -0.5f, -0.5f, 0.0f, 0.0f, // 12
-     0.5f,  0.5f, -0.5f, 1.0f, 0.0f, // 13
-     0.5f,  0.5f,  0.5f, 1.0f, 1.0f, // 14
-     0.5f, -0.5f,  0.5f, 0.0f, 1.0f, // 15
-    // Bottom face
-    -0.5f, -0.5f, -0.5f, 0.0f, 0.0f, // 16
-     0.5f, -0.5f, -0.5f, 1.0f, 0.0f, // 17
-     0.5f, -0.5f,  0.5f, 1.0f, 1.0f, // 18
-    -0.5f, -0.5f,  0.5f, 0.0f, 1.0f, // 19
-    // Top face
-    -0.5f,  0.5f, -0.5f, 0.0f, 0.0f, // 20
-     0.5f,  0.5f, -0.5f, 1.0f, 0.0f, // 21
-     0.5f,  0.5f,  0.5f, 1.0f, 1.0f, // 22
-    -0.5f,  0.5f,  0.5f, 0.0f, 1.0f  // 23
-};
+
+    constexpr std::array<float, 6 * 4 * 5> UnitCubeWithTexture = {
+        // Back face
+        -0.5f, -0.5f, -0.5f, 0.0f, 0.0f, // 0
+        0.5f, -0.5f, -0.5f, 1.0f, 0.0f, // 1
+        0.5f,  0.5f, -0.5f, 1.0f, 1.0f, // 2
+        -0.5f,  0.5f, -0.5f, 0.0f, 1.0f, // 3
+        // Front face
+        -0.5f, -0.5f,  0.5f, 0.0f, 0.0f, // 4
+        0.5f, -0.5f,  0.5f, 1.0f, 0.0f, // 5
+        0.5f,  0.5f,  0.5f, 1.0f, 1.0f, // 6
+        -0.5f,  0.5f,  0.5f, 0.0f, 1.0f, // 7
+        // Left face
+        -0.5f, -0.5f, -0.5f, 0.0f, 0.0f, // 8
+        -0.5f,  0.5f, -0.5f, 1.0f, 0.0f, // 9
+        -0.5f,  0.5f,  0.5f, 1.0f, 1.0f, // 10
+        -0.5f, -0.5f,  0.5f, 0.0f, 1.0f, // 11
+        // Right face
+        0.5f, -0.5f, -0.5f, 0.0f, 0.0f, // 12
+        0.5f,  0.5f, -0.5f, 1.0f, 0.0f, // 13
+        0.5f,  0.5f,  0.5f, 1.0f, 1.0f, // 14
+        0.5f, -0.5f,  0.5f, 0.0f, 1.0f, // 15
+        // Bottom face
+        -0.5f, -0.5f, -0.5f, 0.0f, 0.0f, // 16
+        0.5f, -0.5f, -0.5f, 1.0f, 0.0f, // 17
+        0.5f, -0.5f,  0.5f, 1.0f, 1.0f, // 18
+        -0.5f, -0.5f,  0.5f, 0.0f, 1.0f, // 19
+        // Top face
+        -0.5f,  0.5f, -0.5f, 0.0f, 0.0f, // 20
+        0.5f,  0.5f, -0.5f, 1.0f, 0.0f, // 21
+        0.5f,  0.5f,  0.5f, 1.0f, 1.0f, // 22
+        -0.5f,  0.5f,  0.5f, 0.0f, 1.0f  // 23
+    };
+
+    constexpr std::array<float, 6 * 4 * 3> UnitCube = {
+                // Back face
+        -0.5f, -0.5f, -0.5f, // 0
+        0.5f, -0.5f, -0.5f, // 1
+        0.5f,  0.5f, -0.5f, // 2
+        -0.5f,  0.5f, -0.5f, // 3
+        // Front face
+        -0.5f, -0.5f,  0.5f, // 4
+        0.5f, -0.5f,  0.5f, // 5
+        0.5f,  0.5f,  0.5f, // 6
+        -0.5f,  0.5f,  0.5f, // 7
+        // Left face
+        -0.5f, -0.5f, -0.5f, // 8
+        -0.5f,  0.5f, -0.5f, // 9
+        -0.5f,  0.5f,  0.5f, // 10
+        -0.5f, -0.5f,  0.5f,  // 11
+        // Right face
+        0.5f, -0.5f, -0.5f, // 12
+        0.5f,  0.5f, -0.5f, // 13
+        0.5f,  0.5f,  0.5f, // 14
+        0.5f, -0.5f,  0.5f,  // 15
+        // Bottom face
+        -0.5f, -0.5f, -0.5f, // 16
+        0.5f, -0.5f, -0.5f, // 17
+        0.5f, -0.5f,  0.5f, // 18
+        -0.5f, -0.5f,  0.5f, // 19
+        // Top face
+        -0.5f,  0.5f, -0.5f, // 20
+        0.5f,  0.5f, -0.5f, // 21
+        0.5f,  0.5f,  0.5f, // 22
+        -0.5f,  0.5f,  0.5f,  // 23
+    };
 
     constexpr std::array<GLuint, 36> UnitCubeIndices = {
         // Back face
