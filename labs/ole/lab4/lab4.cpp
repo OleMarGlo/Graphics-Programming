@@ -66,11 +66,12 @@ const std::string fragmentShaderSrc = R"(
         layout(binding = 1) uniform samplerCube u_Texture;
 
         in vec3 vs_position;
+        uniform vec4 u_Tint;
         out vec4 color;
 
         void main() {
             vec4 texColor = texture(u_Texture, vs_position);
-            color = vec4(texColor.rgb, 0.7);
+            color = vec4(texColor.rgb, 0.7) * u_Tint;
         }
     )";
 
@@ -180,9 +181,24 @@ const std::string fragmentShaderSrc = R"(
         cubeShader->Bind();
         cubeVertexArray->Bind();
         
+        glm::vec4 cubeTint = glm::vec4(1.0f, 1.0f, 1.0f, 0.7f);
+
+        // Color presets on number keys
+        if (glfwGetKey(window, GLFW_KEY_1) == GLFW_PRESS) cubeTint = glm::vec4(1.0f, 1.0f, 1.0f, 0.7f); // white
+        if (glfwGetKey(window, GLFW_KEY_2) == GLFW_PRESS) cubeTint = glm::vec4(1.0f, 0.2f, 0.2f, 0.7f); // red
+        if (glfwGetKey(window, GLFW_KEY_3) == GLFW_PRESS) cubeTint = glm::vec4(0.2f, 1.0f, 0.2f, 0.7f); // green
+        if (glfwGetKey(window, GLFW_KEY_4) == GLFW_PRESS) cubeTint = glm::vec4(0.2f, 0.2f, 1.0f, 0.7f); // blue
+
+        // Optional: adjust alpha with +/- for finer control
+        if (glfwGetKey(window, GLFW_KEY_KP_ADD) == GLFW_PRESS || glfwGetKey(window, GLFW_KEY_EQUAL) == GLFW_PRESS) {
+            cubeTint.a = glm::clamp(cubeTint.a + 0.01f, 0.0f, 1.0f);
+        }
+        if (glfwGetKey(window, GLFW_KEY_KP_SUBTRACT) == GLFW_PRESS || glfwGetKey(window, GLFW_KEY_MINUS) == GLFW_PRESS) {
+            cubeTint.a = glm::clamp(cubeTint.a - 0.01f, 0.0f, 1.0f);
+        }
+
         glm::mat4 cubeModelMatrix = glm::mat4(1.0f);
         glm::mat4 viewProjection = projectionMatrix * viewMatrix;
-
 
         glm::mat4 cubeModel = glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, 1.0f, 0.0f));
         cubeModel = glm::scale(cubeModel, glm::vec3(1.0f));
@@ -194,6 +210,7 @@ const std::string fragmentShaderSrc = R"(
         cubeShader->UploadUniformMat4("u_model", cubeModel);
         cubeShader->UploadUniformMat4("u_ViewProjection", viewProjection);
         cubeShader->UploadUniformInt("u_Texture", 1);
+        cubeShader->UploadUniformFloat4("u_Tint", cubeTint);
 
         RenderCommands::DrawIndex(cubeVertexArray, GL_TRIANGLES);
         

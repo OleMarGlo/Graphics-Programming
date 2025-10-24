@@ -49,6 +49,12 @@ void Shader::UploadUniformMat4(const std::string& name, const glm::mat4& matrix)
     glUniformMatrix4fv(location, 1, GL_FALSE, glm::value_ptr(matrix));
 }
 
+void Shader::UploadUniformFloat4(const std::string& name, const glm::vec4& vector)
+{
+    GLint location = glGetUniformLocation(ShaderProgram, name.c_str());
+    glUniform4f(location, vector.r, vector.g, vector.b, vector.a);
+}
+
 void Shader::CompileShader(GLenum shaderType, const std::string &compileSrc)
 {
     GLuint shader = glCreateShader(shaderType);
