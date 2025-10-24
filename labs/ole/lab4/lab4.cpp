@@ -1,6 +1,5 @@
 #include "lab4.h"
 #include <glm/gtc/matrix_transform.hpp>
-#include <stb_image.h>
 
 unsigned Lab4::Run() const {
     const long DivisionX = 8, DivisionY = 8;
@@ -130,8 +129,21 @@ const std::string fragmentShaderSrc = R"(
     float rotationY = 0.0f;
     float rotationZ = 0.0f;
 
-    this->LoadTexture(std::string(TEXTURES_DIR) + std::string("floor_texture.png"), 0);
-    this->LoadCubemap(std::string(TEXTURES_DIR) + std::string("cube_texture.jpg"), 1);
+    TextureManager* textureManager = TextureManager::GetInstance();
+    std::string cubeTexturePath = std::string(TEXTURES_DIR) + "cube_texture.jpg";
+
+    std::string floorTexturePath = std::string(TEXTURES_DIR) + "floor_texture.png";
+    if (!textureManager->LoadTexture2DRGBA("floorTexture", floorTexturePath, 0, true)) {
+        std::cerr << "Failed to load floor texture from: " << floorTexturePath << std::endl;
+        return -1;
+    }
+
+    if (!textureManager->LoadCubeMapRGBA("cubeTexture", cubeTexturePath, 1, true)) {
+        std::cerr << "Failed to load cubemap texture from: " << cubeTexturePath << std::endl;
+        return -1;
+    }
+
+
 
     glEnable(GL_DEPTH_TEST);
 
@@ -218,67 +230,4 @@ const std::string fragmentShaderSrc = R"(
     }
 
     return EXIT_SUCCESS;
-}
-
-GLuint Lab4::LoadCubemap(const std::string& filepath, GLuint slot) const {
-    int width, height, bpp;
-
-    auto pixels = stbi_load(filepath.c_str(), &width, &height, &bpp, STBI_rgb_alpha);
-    if (!pixels) {
-        std::cerr << "Failed to load texture: " << filepath << std::endl;
-        return 0;  
-    }
-
-    GLuint tex;
-    glGenTextures(1, &tex);
-
-    glActiveTexture(GL_TEXTURE0 + slot);
-    glBindTexture(GL_TEXTURE_CUBE_MAP, tex);
-
-    for (unsigned int i = 0; i < 6; i++) {
-        glTexImage2D(GL_TEXTURE_CUBE_MAP_POSITIVE_X + i, 0, GL_RGBA8, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
-    }
-
-    //Wrapping
-    glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-    glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-    glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_WRAP_R, GL_CLAMP_TO_EDGE);
-    //Filtering
-    glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-    glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-
-    if (pixels) {
-        stbi_image_free(pixels);
-    }
-
-    return tex;
-}
-
-GLuint Lab4::LoadTexture(const std::string& filepath, GLuint slot) const {
-    int width, height, bpp;
-    auto pixels = stbi_load(filepath.c_str(), &width, &height, &bpp, STBI_rgb_alpha);
-    if (!pixels) {
-        std::cerr << "Failed to load texture: " << filepath << std::endl;
-        return 0;
-    }
-
-    GLuint tex;
-    glGenTextures(1, &tex);
-
-    glActiveTexture(GL_TEXTURE0 + slot);
-    glBindTexture(GL_TEXTURE_2D, tex);
-
-    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
-
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
-
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-
-    if (pixels) {
-        stbi_image_free(pixels);
-    }
-
-    return tex;
 }
