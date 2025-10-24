@@ -14,24 +14,36 @@ unsigned Lab4::Run() const {
         uniform mat4 u_model;
 
         out vec2 v_TexCoord;
+        out vec3 fragPos;
+
         void main() {
             gl_Position = u_projection * u_view * u_model * vec4(position, 1.0);
             v_TexCoord = texCoord;
+            fragPos = vec3(position);
         }
     )";
 
-    const std::string fragmentShaderSrc = R"(
-        #version 410 core
-        out vec4 FragColor;
+const std::string fragmentShaderSrc = R"(
+    #version 410 core
 
-        in vec2 v_TexCoord;
+    in vec2 v_TexCoord;
+    out vec4 FragColor;
 
-        uniform sampler2D u_Texture;
+    uniform sampler2D u_Texture;
 
-        void main() {
-            FragColor = texture(u_Texture, v_TexCoord);
-        }
-    )";
+    void main() {
+        vec2 uv = fract(v_TexCoord);
+        float i = floor(uv.x * 8.0);
+        float j = floor(uv.y * 8.0);
+
+        float checker = mod(i + j, 2.0);
+
+        vec3 checkerColor = mix(vec3(1.0), vec3(0.0), checker);
+        vec4 texColor = texture(u_Texture, v_TexCoord);
+
+        FragColor = mix(vec4(checkerColor, 1.0), texColor, 0.7);
+    }
+)";
 
     const std::string cubeVertexShaderSrc = R"(
         #version 430 core
@@ -120,6 +132,10 @@ unsigned Lab4::Run() const {
     this->LoadCubemap(std::string(TEXTURES_DIR) + std::string("cube_texture.jpg"), 1);
 
     glEnable(GL_DEPTH_TEST);
+
+    glEnable(GL_BLEND);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+
     while (!glfwWindowShouldClose(window)) {
 
         glfwPollEvents();
