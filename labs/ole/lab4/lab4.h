@@ -18,4 +18,5 @@ public:
     unsigned Run() const override;
 
     GLuint LoadTexture(const std::string& filepath, GLuint slot) const;
+    GLuint LoadCubemap(const std::string& filepath, GLuint slot) const;
 };

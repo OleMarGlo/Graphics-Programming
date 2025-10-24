@@ -15,10 +15,10 @@ namespace RenderCommands
     glDrawElements(primitive, vao->GetIndexBuffer()->GetCount(), GL_UNSIGNED_INT, nullptr);
   }
 
-  inline void SetClearColor(float r, float g, float b, float a)
+  inline void SetClearColor(const glm::vec4& color)
   {
-    glClearColor(r, g, b, a);
-  } 
+    glClearColor(color.r, color.g, color.b, color.a);
+  }
 
   inline void SetWireframeMode(GLenum face, GLenum mode)
   {

@@ -14,9 +14,8 @@ unsigned Lab4::Run() const {
         uniform mat4 u_model;
 
         out vec2 v_TexCoord;
-
         void main() {
-            gl_Position = u_projection * u_view * u_model * vec4(position.x, 0.0, position.y, 1.0);
+            gl_Position = u_projection * u_view * u_model * vec4(position, 1.0);
             v_TexCoord = texCoord;
         }
     )";
@@ -34,8 +33,40 @@ unsigned Lab4::Run() const {
         }
     )";
 
+    const std::string cubeVertexShaderSrc = R"(
+        #version 430 core
+
+        layout(location = 0) in vec3 position;
+
+        uniform mat4 u_model;
+        uniform mat4 u_ViewProjection;
+
+        out vec3 vs_position;
+
+        void main() {
+            gl_Position = u_ViewProjection * u_model * vec4(position, 1.0);
+            vs_position = position;
+        }
+    )";
+
+    const std::string cubeFragmentShaderSrc = R"(
+        #version 430 core
+        layout(binding = 1) uniform samplerCube u_Texture;
+
+        in vec3 vs_position;
+        out vec4 color;
+
+        void main() {
+            color = texture(u_Texture, vs_position);
+        }
+    )";
+
+    glm::vec4 backgroundColor(0.529f, 0.808f, 0.922f, 1.0f);
+    RenderCommands::SetClearColor(backgroundColor);
+
+    auto cubeShader = std::make_shared<Shader>(cubeVertexShaderSrc, cubeFragmentShaderSrc);
+
     auto shader = std::make_shared<Shader>(vertexShaderSrc, fragmentShaderSrc);
-    shader->Bind();
 
     glEnable(GL_BLEND);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
@@ -43,11 +74,12 @@ unsigned Lab4::Run() const {
     float fov = glm::radians(45.0f);
     float aspect = 1.0f;
     float near = 1.0f;
-    float far = -10.0f;
+    float far = 100.0f;
 
     glm::mat4 projectionMatrix = glm::perspective(fov, aspect, near, far);
-    glm::vec3 cameraPos   = glm::vec3(0.0f, 3.0f, 5.0f);
-    glm::vec3 cameraTarget= glm::vec3(0.0f, 0.0f, 0.0f);
+    
+    glm::vec3 cameraPos = glm::vec3(0.0f, 3.0f, 5.0f);
+    glm::vec3 cameraTarget = glm::vec3(0.0f, 0.0f, 0.0f);
     glm::vec3 cameraUp    = glm::vec3(0.0f, 1.0f, 0.0f);
     glm::mat4 viewMatrix  = glm::lookAt(cameraPos, cameraTarget, cameraUp);
 
@@ -56,7 +88,7 @@ unsigned Lab4::Run() const {
 
     auto floorIndexBuffer = std::make_shared<IndexBuffer>(indices.data(), indices.size());
     auto floorBufferLayout = BufferLayout({
-        {ShaderDataType::Float2, "position"},
+        {ShaderDataType::Float3, "position"},
         {ShaderDataType::Float2, "texCoord"},
     });
     auto floorVertexBuffer = std::make_shared<VertexBuffer>(floor.data(), floor.size() * sizeof(float));
@@ -66,19 +98,34 @@ unsigned Lab4::Run() const {
     vertexArray->AddVertexBuffer(floorVertexBuffer);
     vertexArray->SetIndexBuffer(floorIndexBuffer);
 
+    auto cube = GeometricTools::UnitCube;
+    auto cubeIndices = GeometricTools::UnitCubeIndices;
+
+    auto cubeIndexBuffer = std::make_shared<IndexBuffer>(cubeIndices.data(), cubeIndices.size());
+    auto cubeBufferLayout = BufferLayout({
+        {ShaderDataType::Float3, "position"},
+    });
+    auto cubeVertexBuffer = std::make_shared<VertexBuffer>(cube.data(), cube.size() * sizeof(float));
+    cubeVertexBuffer->SetLayout(cubeBufferLayout);
+
+    auto cubeVertexArray = std::make_shared<VertexArray>();
+    cubeVertexArray->AddVertexBuffer(cubeVertexBuffer);
+    cubeVertexArray->SetIndexBuffer(cubeIndexBuffer);
+
     float rotationX = 0.0f;
     float rotationY = 0.0f;
     float rotationZ = 0.0f;
 
-    GLuint slot = 0;
-    this->LoadTexture(std::string(TEXTURES_DIR) + std::string("floor_texture.png"), slot);
+    this->LoadTexture(std::string(TEXTURES_DIR) + std::string("floor_texture.png"), 0);
+    this->LoadCubemap(std::string(TEXTURES_DIR) + std::string("cube_texture.jpg"), 1);
 
-
+    glEnable(GL_DEPTH_TEST);
     while (!glfwWindowShouldClose(window)) {
 
         glfwPollEvents();
 
         RenderCommands::Clear();
+        shader->Bind();
 
         RenderCommands::SetPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
         RenderCommands::SetSolidMode(GL_FRONT_AND_BACK, GL_FILL);
@@ -98,28 +145,81 @@ unsigned Lab4::Run() const {
 
         viewMatrix = glm::lookAt(cameraPos, cameraTarget, cameraUp);
         
-
         glm::mat4 modelMatrix = glm::mat4(1.0f);
 
         modelMatrix = glm::translate(modelMatrix, glm::vec3(0.0f, -0.5f, 0.0f));
         modelMatrix = glm::scale(modelMatrix, glm::vec3(5.0f, 1.0f, 5.0f));
 
-        modelMatrix = glm::rotate(modelMatrix, rotationY, glm::vec3(0.0f, 1.0f, 0.0f));
-        modelMatrix = glm::rotate(modelMatrix, rotationX, glm::vec3(1.0f, 0.0f, 0.0f));
-        modelMatrix = glm::rotate(modelMatrix, rotationZ, glm::vec3(0.0f, 0.0f, 1.0f));
-                
         shader->UploadUniformMat4("u_projection", projectionMatrix);
         shader->UploadUniformMat4("u_view", viewMatrix);
         shader->UploadUniformMat4("u_model", modelMatrix);
-        shader->UploadUniformInt("u_Texture", slot);
+        shader->UploadUniformInt("u_Texture", 0);
 
         RenderCommands::DrawIndex(vertexArray, GL_TRIANGLES);
 
         vertexArray->Unbind();
+        shader->Unbind();
+
+        cubeShader->Bind();
+        cubeVertexArray->Bind();
+        
+        glm::mat4 cubeModelMatrix = glm::mat4(1.0f);
+        glm::mat4 viewProjection = projectionMatrix * viewMatrix;
+
+
+        glm::mat4 cubeModel = glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, 1.0f, 0.0f));
+        cubeModel = glm::scale(cubeModel, glm::vec3(1.0f));
+
+        cubeModel = glm::rotate(cubeModel, rotationX, glm::vec3(1.0f, 0.0f, 0.0f));
+        cubeModel = glm::rotate(cubeModel, rotationY, glm::vec3(0.0f, 1.0f, 0.0f));
+        cubeModel = glm::rotate(cubeModel, rotationZ, glm::vec3(0.0f, 0.0f, 1.0f));
+
+        cubeShader->UploadUniformMat4("u_model", cubeModel);
+        cubeShader->UploadUniformMat4("u_ViewProjection", viewProjection);
+        cubeShader->UploadUniformInt("u_Texture", 1);
+
+        RenderCommands::DrawIndex(cubeVertexArray, GL_TRIANGLES);
+        
+        cubeVertexArray->Unbind();
+
         glfwSwapBuffers(window);
     }
 
     return EXIT_SUCCESS;
+}
+
+GLuint Lab4::LoadCubemap(const std::string& filepath, GLuint slot) const {
+    int width, height, bpp;
+
+    auto pixels = stbi_load(filepath.c_str(), &width, &height, &bpp, STBI_rgb_alpha);
+    if (!pixels) {
+        std::cerr << "Failed to load texture: " << filepath << std::endl;
+        return 0;  
+    }
+
+    GLuint tex;
+    glGenTextures(1, &tex);
+
+    glActiveTexture(GL_TEXTURE0 + slot);
+    glBindTexture(GL_TEXTURE_CUBE_MAP, tex);
+
+    for (unsigned int i = 0; i < 6; i++) {
+        glTexImage2D(GL_TEXTURE_CUBE_MAP_POSITIVE_X + i, 0, GL_RGBA8, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
+    }
+
+    //Wrapping
+    glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_WRAP_R, GL_CLAMP_TO_EDGE);
+    //Filtering
+    glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+
+    if (pixels) {
+        stbi_image_free(pixels);
+    }
+
+    return tex;
 }
 
 GLuint Lab4::LoadTexture(const std::string& filepath, GLuint slot) const {

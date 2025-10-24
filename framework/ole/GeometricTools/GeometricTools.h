@@ -5,8 +5,8 @@
 namespace GeometricTools {
     template<unsigned int X, unsigned int Y>
     struct UnitGridGeometry2DWTCoords {
-        static constexpr std::array<float, (X + 1) * (Y + 1) * 4> Vertices = []() {
-            std::array<float, (X + 1) * (Y + 1) * 4> vertices = {};
+        static constexpr std::array<float, (X + 1) * (Y + 1) * 5> Vertices = []() {
+            std::array<float, (X + 1) * (Y + 1) * 5> vertices = {};
             float dx = 2.0f / X;
             float dy = 2.0f / Y;
             float dtx = 1.0f / X;
@@ -17,6 +17,7 @@ namespace GeometricTools {
                 for (unsigned int j = 0; j <= X; ++j) {
                     vertices[index++] = -1.0f + j * dx; // position x
                     vertices[index++] = -1.0f + i * dy; // position y
+                    vertices[index++] = -1.0f + i * dy;          // position z
                     vertices[index++] = j * dtx;        // texCoord u
                     vertices[index++] = i * dty;        // texCoord v
                 }
@@ -92,19 +93,13 @@ namespace GeometricTools {
         -0.5f,  0.5f,  0.5f,  // 23
     };
 
-    constexpr std::array<GLuint, 36> UnitCubeIndices = {
-        // Back face
-        0, 1, 2, 2, 3, 0,
-        // Front face
-        4, 5, 6, 6, 7, 4,
-        // Left face
-        8, 9,10,10,11, 8,
-        // Right face
-        12,13,14,14,15,12,
-            // Bottom face
-        16,17,18,18,19,16,
-            // Top face
-        20,21,22,22,23,20
+    constexpr std::array<unsigned int, 36> UnitCubeIndices = {
+        0, 1, 2, 2, 3, 0,       // back
+        4, 5, 6, 6, 7, 4,       // front
+        8, 9,10,10,11, 8,       // left
+        12,13,14,14,15,12,       // right
+        16,17,18,18,19,16,       // bottom
+        20,21,22,22,23,20        // top
     };
 
     constexpr std::array<float, 3*2> UnitTriangle2D = {-0.5f, -0.5f, 0.5f, -0.5f, 0.0f, 0.5f};

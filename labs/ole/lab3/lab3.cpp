@@ -81,7 +81,6 @@ unsigned Lab3::Run() const {
     )";
 
     auto chessBoardShader = std::make_shared<Shader>(vertexShaderSrc, fragmentShaderSrc);
-    chessBoardShader->Bind();
 
     glEnable(GL_BLEND);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
