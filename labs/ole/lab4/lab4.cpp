@@ -41,7 +41,7 @@ const std::string fragmentShaderSrc = R"(
         vec3 checkerColor = mix(vec3(1.0), vec3(0.0), checker);
         vec4 texColor = texture(u_Texture, v_TexCoord);
 
-        FragColor = mix(vec4(checkerColor, 1.0), texColor, 0.7);
+        FragColor = mix(vec4(checkerColor, 1.0), texColor, 0.9);
     }
 )";
 
@@ -69,7 +69,8 @@ const std::string fragmentShaderSrc = R"(
         out vec4 color;
 
         void main() {
-            color = texture(u_Texture, vs_position);
+            vec4 texColor = texture(u_Texture, vs_position);
+            color = vec4(texColor.rgb, 0.7);
         }
     )";
 
