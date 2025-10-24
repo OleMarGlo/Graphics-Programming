@@ -4,7 +4,7 @@
 unsigned Lab3::Run() const {
     const long DivisionX = 8, DivisionY = 8;
 
-    const std::string vertexShaderSrc = R"(
+    const std::string cubeVertexShaderSrc = R"(
         #version 410 core
         layout(location = 0) in vec3 position;
         uniform mat4 u_projection;
@@ -16,28 +16,16 @@ unsigned Lab3::Run() const {
         }
     )";
 
-    const std::string fragmentShaderSrc = R"(
+    const std::string cubeFragmentShaderSrc = R"(
         #version 410 core
         out vec4 FragColor;
 
         void main() {
-            FragColor = vec4(0.2, 0.7, 1.0, 1.0); // light blue
+            FragColor = vec4(0.2, 0.7, 1.0, 1.0); // solid color
         }
     )";
 
-    float fov = glm::radians(45.0f);
-    float aspect = 1.0f;
-    float near = 1.0f;
-    float far = -10.0f;
-
-    glm::mat4 projectionMatrix = glm::perspective(fov, aspect, near, far);
-    glm::vec3 cameraPos   = glm::vec3(0.0f, 0.0f, 5.0f);
-    glm::vec3 cameraTarget= glm::vec3(0.0f, 0.0f, 0.0f);
-    glm::vec3 cameraUp    = glm::vec3(0.0f, 1.0f, 0.0f);
-    glm::mat4 viewMatrix  = glm::lookAt(cameraPos, cameraTarget, cameraUp);
-
-    auto cubeShader = std::make_shared<Shader>(vertexShaderSrc, fragmentShaderSrc);
-    cubeShader->Bind();
+    auto cubeShader = std::make_shared<Shader>(cubeVertexShaderSrc, cubeFragmentShaderSrc);
 
     glEnable(GL_BLEND);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
@@ -58,58 +46,120 @@ unsigned Lab3::Run() const {
 
     glEnable(GL_DEPTH_TEST);
 
-    bool keyPressedUp = false, keyPressedDown = false, keyPressedLeft = false, keyPressedRight = false;
+    const std::string vertexShaderSrc = R"(
+        #version 410 core
+        layout(location = 0) in vec2 position;
 
-    float rotationX = 0.0f;
+        uniform mat4 u_projection;
+        uniform mat4 u_view;
+        uniform mat4 u_model;
+
+        out vec2 fragPos;
+
+        void main() {
+            fragPos = position;
+            gl_Position = u_projection * u_view * u_model * vec4(position.x, 0.0, position.y, 1.0);
+        }
+    )";
+
+    const std::string fragmentShaderSrc = R"(
+    #version 410 core
+    in vec2 fragPos;
+    out vec4 FragColor;
+
+    void main() {
+        int i = int((fragPos.x + 1.0) / 2.0 * 8.0);
+        int j = int((fragPos.y + 1.0) / 2.0 * 8.0);
+  
+        vec3 color;
+        if ((i + j) % 2 == 0)
+            color = vec3(1.0, 1.0, 1.0);
+        else
+           color = vec3(0.0, 0.0, 0.0); 
+        FragColor = vec4(color, 1.0);
+      }
+    )";
+
+    auto chessBoardShader = std::make_shared<Shader>(vertexShaderSrc, fragmentShaderSrc);
+    chessBoardShader->Bind();
+
+    glEnable(GL_BLEND);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+
+    auto grid = GeometricTools::UnitGridGeometry2D<DivisionX, DivisionY>::Vertices;
+    auto indices = GeometricTools::UnitGridTopologyTriangles<DivisionX, DivisionY>::indices;
+
+    auto gridIndexBuffer = std::make_shared<IndexBuffer>(indices.data(), indices.size());
+    auto gridBufferLayout = BufferLayout({
+        {ShaderDataType::Float2, "position"},
+    });
+    auto gridVertexBuffer = std::make_shared<VertexBuffer>(grid.data(), grid.size() * sizeof(float));
+    gridVertexBuffer->SetLayout(gridBufferLayout);
+
+    auto chessBoardVertexArray = std::make_shared<VertexArray>();
+    chessBoardVertexArray->AddVertexBuffer(gridVertexBuffer);
+    chessBoardVertexArray->SetIndexBuffer(gridIndexBuffer);
+
+    int selected[2] = {0, 0}; // row, col
+
+    // ---- Projection and View ----
+    float fov = glm::radians(45.0f);
+    float aspect = 1.0f;
+    float near = 0.1f;
+    float far = 100.0f;
+
+    glm::mat4 projectionMatrix = glm::perspective(fov, aspect, near, far);
+    glm::vec3 cameraPos = glm::vec3(0.0f, 3.0f, 5.0f);
+    glm::vec3 cameraTarget = glm::vec3(0.0f, 0.0f, 0.0f);
+    glm::vec3 cameraUp = glm::vec3(0.0f, 1.0f, 0.0f);
+    glm::mat4 viewMatrix = glm::lookAt(cameraPos, cameraTarget, cameraUp);
+
+    // ---- Main Loop ----
     float rotationY = 0.0f;
-    float rotationZ = 0.0f;
-
+    float rotationX = 0.0f;
     while (!glfwWindowShouldClose(window)) {
-
         glfwPollEvents();
-
         RenderCommands::Clear();
 
-        vertexArray->Bind();
-
-        // Draw solid cube
-        RenderCommands::SetPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
-        RenderCommands::DrawIndex(vertexArray, GL_TRIANGLES);
-
-        // Draw wireframe cube
-        RenderCommands::SetPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
-        RenderCommands::DrawIndex(vertexArray, GL_TRIANGLES);
-
-        // Optionally restore to fill mode for next frame
-        RenderCommands::SetPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
-
-        if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS) cameraPos.z -= 0.15f;
-        if (glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS) cameraPos.z += 0.15f;
-        if (glfwGetKey(window, GLFW_KEY_A) == GLFW_PRESS) cameraPos.x -= 0.25f;
-        if (glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS) cameraPos.x += 0.25f;
-
-        if (glfwGetKey(window, GLFW_KEY_UP) == GLFW_PRESS)    rotationX -= 0.05f;
-        if (glfwGetKey(window, GLFW_KEY_DOWN) == GLFW_PRESS)  rotationX += 0.05f;
-        if (glfwGetKey(window, GLFW_KEY_LEFT) == GLFW_PRESS)  rotationY -= 0.05f;
-        if (glfwGetKey(window, GLFW_KEY_RIGHT) == GLFW_PRESS) rotationY += 0.05f;
-        if (glfwGetKey(window, GLFW_KEY_Q) == GLFW_PRESS) rotationZ -= 0.05f;
-        if (glfwGetKey(window, GLFW_KEY_E) == GLFW_PRESS) rotationZ += 0.05f;
+        // --- Update camera rotation ---
+        if (glfwGetKey(window, GLFW_KEY_LEFT) == GLFW_PRESS) rotationX -= 0.02f;
+        if (glfwGetKey(window, GLFW_KEY_RIGHT) == GLFW_PRESS) rotationX += 0.02f;
+        if (glfwGetKey(window, GLFW_KEY_UP) == GLFW_PRESS) rotationY -= 0.02f;
+        if (glfwGetKey(window, GLFW_KEY_DOWN) == GLFW_PRESS) rotationY += 0.02f;
 
         viewMatrix = glm::lookAt(cameraPos, cameraTarget, cameraUp);
         
+        // --- Draw chessboard floor ---
+        chessBoardShader->Bind();
+        chessBoardVertexArray->Bind();
 
-        glm::mat4 modelMatrix = glm::mat4(1.0f);
+        glm::mat4 boardModel = glm::mat4(1.0f);
+        boardModel = glm::translate(boardModel, glm::vec3(0.0f, -0.5f, 0.0f));
+        boardModel = glm::scale(boardModel, glm::vec3(5.0f, 1.0f, 5.0f));
 
-        modelMatrix = glm::rotate(modelMatrix, rotationY, glm::vec3(0.0f, 1.0f, 0.0f));
-        modelMatrix = glm::rotate(modelMatrix, rotationX, glm::vec3(1.0f, 0.0f, 0.0f));
-        modelMatrix = glm::rotate(modelMatrix, rotationZ, glm::vec3(0.0f, 0.0f, 1.0f));
-                
+        chessBoardShader->UploadUniformMat4("u_projection", projectionMatrix);
+        chessBoardShader->UploadUniformMat4("u_view", viewMatrix);
+        chessBoardShader->UploadUniformMat4("u_model", boardModel);
+
+        RenderCommands::DrawIndex(chessBoardVertexArray, GL_TRIANGLES);
+        chessBoardVertexArray->Unbind();
+        chessBoardShader->Unbind();
+
+        // --- Draw cube above floor ---
+        
+        vertexArray->Bind();
+        cubeShader->Bind();
+        glm::mat4 cubeModel = glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, 0.5f, 0.0f));
+        cubeModel = glm::rotate(cubeModel, rotationX, glm::vec3(0, 1, 0));
+        cubeModel = glm::rotate(cubeModel, rotationY, glm::vec3(1, 0, 0));
+
         cubeShader->UploadUniformMat4("u_projection", projectionMatrix);
         cubeShader->UploadUniformMat4("u_view", viewMatrix);
-        cubeShader->UploadUniformMat4("u_model", modelMatrix);
-
-
+        cubeShader->UploadUniformMat4("u_model", cubeModel);
+        RenderCommands::DrawIndex(vertexArray, GL_TRIANGLES);
         vertexArray->Unbind();
+        cubeShader->Unbind();
+
         glfwSwapBuffers(window);
     }
 
