@@ -1,3 +1,5 @@
+#ifdef NEVER
+
 #include <glad/glad.h>
 #include <GLFW/glfw3.h>
 
@@ -205,3 +207,5 @@ void main()
     glfwTerminate();
     return EXIT_SUCCESS;
 }
+
+#endif

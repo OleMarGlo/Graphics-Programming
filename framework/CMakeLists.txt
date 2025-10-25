@@ -1,1 +1,4 @@
-add_subdirectory(gjermund)
+add_subdirectory(GeometricTools)
+add_subdirectory(GLFWApplication)
+add_subdirectory(SharedDatatypes)
+add_subdirectory(Rendering)

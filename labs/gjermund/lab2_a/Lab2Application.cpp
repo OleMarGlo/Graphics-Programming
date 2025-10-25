@@ -2,6 +2,9 @@
 // Created by gjermund on 10/1/25.
 //
 
+#ifdef NEVER
+
+
 #include "Lab2Application.h"
 
 #include <array>
@@ -241,3 +244,5 @@ void main()
     }
     return EXIT_SUCCESS;
 }
+
+#endif

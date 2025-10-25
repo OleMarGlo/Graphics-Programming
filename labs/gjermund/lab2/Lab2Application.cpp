@@ -2,6 +2,9 @@
 // Created by gjermund on 10/1/25.
 //
 
+#ifdef NEVER
+
+
 #include "Lab2Application.h"
 
 #include <array>
@@ -11,7 +14,7 @@
 #include <glad/glad.h>
 #include <GLFW/glfw3.h>
 
-#include "../../../framework/gjermund/GeometricTools/GeometricTools.h"
+#include "GeometricTools.h"
 
 
 void GLFWErrorCallback(int code, const char *description)
@@ -226,3 +229,5 @@ void main()
     }
     return EXIT_SUCCESS;
 }
+
+#endif

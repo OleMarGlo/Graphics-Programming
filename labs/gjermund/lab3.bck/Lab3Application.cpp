@@ -64,15 +64,15 @@ std::vector<float> interLeave(const std::vector<float>& pos, int posStride,
 
 unsigned Lab3Application::Run() const
 {
-    std::array<float, (10+1)*(10+1)*2> gridVertices = {};
-    std::array<unsigned int, 10*10*6> gridIndices = {};
-    UnitGridGeometry<10, 10>(gridVertices, gridIndices);
+    auto grid = GeometricTools::UnitGridGeometry2D<8, 8>::Vertices;
+    auto indices = GeometricTools::UnitGridTopologyTriangles<8, 8>::indices;
+
 
     auto vao = std::make_shared<VertexArray>();
-    auto vbo = std::make_shared<VertexBuffer>(gridVertices.data(), gridVertices.size()*sizeof(float));
+    auto vbo = std::make_shared<VertexBuffer>(grid.data(), grid.size()*sizeof(float));
     vbo->SetLayout(BufferLayout{{ShaderDataType::Float2, "position"}}); // May need a layout
     vao->AddVertexBuffer(vbo);
-    auto ibo = std::make_shared<IndexBuffer>(gridIndices.data(), gridIndices.size()*sizeof(unsigned int));
+    auto ibo = std::make_shared<IndexBuffer>(indices.data(), indices.size()*sizeof(unsigned int));
     vao->SetIndexBuffer(ibo);
     vao->Unbind();
 
@@ -174,3 +174,4 @@ unsigned Lab3Application::Run() const
     }
     return EXIT_SUCCESS;
 }
+
