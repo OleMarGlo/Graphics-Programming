@@ -75,7 +75,9 @@ const std::string fragmentShaderSrc = R"(
         in vec4 vs_normal;
         in vec4 vs_fragPosition;
 
+        uniform vec3 u_cameraPosition;
         uniform vec3 u_lightSourcePosition;
+        uniform float u_specularStrength = 0.5f;
         uniform float u_diffuseStrength;
         
         out vec4 color;
@@ -86,7 +88,12 @@ const std::string fragmentShaderSrc = R"(
             vec3 lightDirection = normalize(vec3(u_lightSourcePosition - vs_fragPosition.xyz));
             float diffuseStrength = max(dot(lightDirection, vs_normal.xyz), 0.0f) * u_diffuseStrength;
 
-            color = vec4(texColor.rgb, 1.0) * 1.0 + diffuseStrength;
+            vec3 reflectedLight = normalize(reflect(-lightDirection, vs_normal.xyz));
+            vec3 observerDirection = normalize(u_cameraPosition - vs_fragPosition.xyz);
+            float specFactor = pow(max(dot(observerDirection, reflectedLight), 0.0), 12);
+            float specular = specFactor * u_specularStrength;
+
+            color = vec4(texColor.rgb, 1.0) * 1.0 + diffuseStrength + specular;
         }
     )";
 
@@ -251,7 +258,9 @@ const std::string fragmentShaderSrc = R"(
         cubeShader->UploadUniformMat4("u_ViewProjection", camera.GetViewProjectionMatrix());
         cubeShader->UploadUniformInt("u_Texture", 1);
         cubeShader->UploadUniformFloat3("u_lightSourcePosition", camera.GetPosition());
-        cubeShader->UploadUniformFloat("u_diffuseStrength", 0.5);
+        cubeShader->UploadUniformFloat3("u_cameraPosition", camera.GetPosition());
+        cubeShader->UploadUniformFloat("u_specularStrength", 0.5f);
+        cubeShader->UploadUniformFloat("u_diffuseStrength", 0.5f);
 
         RenderCommands::DrawIndex(cubeVertexArray, GL_TRIANGLES);
         
