@@ -105,7 +105,7 @@ unsigned Lab2Application::Run() const {
   int squareColorLocation = glGetUniformLocation(shaderProgram, "color");
   int indicesPerSquare = 6;
 
-  while (!glfwWindowShouldClose(window)) {
+  while (!glfwWindowShouldClose(m_window)) {
       glfwPollEvents();
       glClear(GL_COLOR_BUFFER_BIT);
 
@@ -128,7 +128,7 @@ unsigned Lab2Application::Run() const {
           }
       }
 
-      glfwSwapBuffers(window);
+      glfwSwapBuffers(m_window);
   }
   return EXIT_SUCCESS;
 }

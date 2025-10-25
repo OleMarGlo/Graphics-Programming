@@ -21,7 +21,8 @@ unsigned Lab3::Run() const {
         out vec4 FragColor;
 
         void main() {
-            FragColor = vec4(0.2, 0.7, 1.0, 1.0); // solid color
+            FragColor = vec4(0.2, 0.7, 1.0, 1.0);
+            
         }
     )";
 
@@ -37,6 +38,7 @@ unsigned Lab3::Run() const {
     auto cubeBufferLayout = BufferLayout({
         {ShaderDataType::Float3, "position"},
     });
+
     auto cubeVertexBuffer = std::make_shared<VertexBuffer>(cubeVerticies.data(), cubeVerticies.size() * sizeof(float));
     cubeVertexBuffer->SetLayout(cubeBufferLayout);
 
@@ -116,15 +118,15 @@ unsigned Lab3::Run() const {
     // ---- Main Loop ----
     float rotationY = 0.0f;
     float rotationX = 0.0f;
-    while (!glfwWindowShouldClose(window)) {
+    while (!glfwWindowShouldClose(m_window)) {
         glfwPollEvents();
         RenderCommands::Clear();
 
         // --- Update camera rotation ---
-        if (glfwGetKey(window, GLFW_KEY_LEFT) == GLFW_PRESS) rotationX -= 0.02f;
-        if (glfwGetKey(window, GLFW_KEY_RIGHT) == GLFW_PRESS) rotationX += 0.02f;
-        if (glfwGetKey(window, GLFW_KEY_UP) == GLFW_PRESS) rotationY -= 0.02f;
-        if (glfwGetKey(window, GLFW_KEY_DOWN) == GLFW_PRESS) rotationY += 0.02f;
+        if (glfwGetKey(m_window, GLFW_KEY_LEFT) == GLFW_PRESS) rotationX -= 0.02f;
+        if (glfwGetKey(m_window, GLFW_KEY_RIGHT) == GLFW_PRESS) rotationX += 0.02f;
+        if (glfwGetKey(m_window, GLFW_KEY_UP) == GLFW_PRESS) rotationY -= 0.02f;
+        if (glfwGetKey(m_window, GLFW_KEY_DOWN) == GLFW_PRESS) rotationY += 0.02f;
 
         viewMatrix = glm::lookAt(cameraPos, cameraTarget, cameraUp);
         
@@ -146,6 +148,8 @@ unsigned Lab3::Run() const {
 
         // --- Draw cube above floor ---
         
+        RenderCommands::SetPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
+
         vertexArray->Bind();
         cubeShader->Bind();
         glm::mat4 cubeModel = glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, 0.5f, 0.0f));
@@ -155,11 +159,13 @@ unsigned Lab3::Run() const {
         cubeShader->UploadUniformMat4("u_projection", projectionMatrix);
         cubeShader->UploadUniformMat4("u_view", viewMatrix);
         cubeShader->UploadUniformMat4("u_model", cubeModel);
+
         RenderCommands::DrawIndex(vertexArray, GL_TRIANGLES);
+        
         vertexArray->Unbind();
         cubeShader->Unbind();
 
-        glfwSwapBuffers(window);
+        glfwSwapBuffers(m_window);
     }
 
     return EXIT_SUCCESS;

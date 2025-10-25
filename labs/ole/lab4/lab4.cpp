@@ -143,7 +143,7 @@ const std::string fragmentShaderSrc = R"(
     glEnable(GL_BLEND);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
-    while (!glfwWindowShouldClose(window)) {
+    while (!glfwWindowShouldClose(m_window)) {
 
         glfwPollEvents();
 
@@ -154,12 +154,12 @@ const std::string fragmentShaderSrc = R"(
         RenderCommands::SetSolidMode(GL_FRONT_AND_BACK, GL_FILL);
         vertexArray->Bind();
 
-        if (glfwGetKey(window, GLFW_KEY_UP) == GLFW_PRESS)    rotationX -= 0.05f;
-        if (glfwGetKey(window, GLFW_KEY_DOWN) == GLFW_PRESS)  rotationX += 0.05f;
-        if (glfwGetKey(window, GLFW_KEY_LEFT) == GLFW_PRESS)  rotationY -= 0.05f;
-        if (glfwGetKey(window, GLFW_KEY_RIGHT) == GLFW_PRESS) rotationY += 0.05f;
-        if (glfwGetKey(window, GLFW_KEY_Q) == GLFW_PRESS) rotationZ -= 0.05f;
-        if (glfwGetKey(window, GLFW_KEY_E) == GLFW_PRESS) rotationZ += 0.05f;
+        if (glfwGetKey(m_window, GLFW_KEY_UP) == GLFW_PRESS)    rotationX -= 0.05f;
+        if (glfwGetKey(m_window, GLFW_KEY_DOWN) == GLFW_PRESS)  rotationX += 0.05f;
+        if (glfwGetKey(m_window, GLFW_KEY_LEFT) == GLFW_PRESS)  rotationY -= 0.05f;
+        if (glfwGetKey(m_window, GLFW_KEY_RIGHT) == GLFW_PRESS) rotationY += 0.05f;
+        if (glfwGetKey(m_window, GLFW_KEY_Q) == GLFW_PRESS) rotationZ -= 0.05f;
+        if (glfwGetKey(m_window, GLFW_KEY_E) == GLFW_PRESS) rotationZ += 0.05f;
 
         glm::mat4 modelMatrix = glm::mat4(1.0f);
 
@@ -181,15 +181,15 @@ const std::string fragmentShaderSrc = R"(
         
         glm::vec4 cubeTint = glm::vec4(1.0f, 1.0f, 1.0f, 0.7f);
 
-        if (glfwGetKey(window, GLFW_KEY_1) == GLFW_PRESS) cubeTint = glm::vec4(1.0f, 1.0f, 1.0f, 0.7f); // white
-        if (glfwGetKey(window, GLFW_KEY_2) == GLFW_PRESS) cubeTint = glm::vec4(1.0f, 0.2f, 0.2f, 0.7f); // red
-        if (glfwGetKey(window, GLFW_KEY_3) == GLFW_PRESS) cubeTint = glm::vec4(0.2f, 1.0f, 0.2f, 0.7f); // green
-        if (glfwGetKey(window, GLFW_KEY_4) == GLFW_PRESS) cubeTint = glm::vec4(0.2f, 0.2f, 1.0f, 0.7f); // blue
+        if (glfwGetKey(m_window, GLFW_KEY_1) == GLFW_PRESS) cubeTint = glm::vec4(1.0f, 1.0f, 1.0f, 0.7f); // white
+        if (glfwGetKey(m_window, GLFW_KEY_2) == GLFW_PRESS) cubeTint = glm::vec4(1.0f, 0.2f, 0.2f, 0.7f); // red
+        if (glfwGetKey(m_window, GLFW_KEY_3) == GLFW_PRESS) cubeTint = glm::vec4(0.2f, 1.0f, 0.2f, 0.7f); // green
+        if (glfwGetKey(m_window, GLFW_KEY_4) == GLFW_PRESS) cubeTint = glm::vec4(0.2f, 0.2f, 1.0f, 0.7f); // blue
 
-        if (glfwGetKey(window, GLFW_KEY_KP_ADD) == GLFW_PRESS || glfwGetKey(window, GLFW_KEY_EQUAL) == GLFW_PRESS) {
+        if (glfwGetKey(m_window, GLFW_KEY_KP_ADD) == GLFW_PRESS || glfwGetKey(m_window, GLFW_KEY_EQUAL) == GLFW_PRESS) {
             cubeTint.a = glm::clamp(cubeTint.a + 0.01f, 0.0f, 1.0f);
         }
-        if (glfwGetKey(window, GLFW_KEY_KP_SUBTRACT) == GLFW_PRESS || glfwGetKey(window, GLFW_KEY_MINUS) == GLFW_PRESS) {
+        if (glfwGetKey(m_window, GLFW_KEY_KP_SUBTRACT) == GLFW_PRESS || glfwGetKey(m_window, GLFW_KEY_MINUS) == GLFW_PRESS) {
             cubeTint.a = glm::clamp(cubeTint.a - 0.01f, 0.0f, 1.0f);
         }
 
@@ -211,7 +211,7 @@ const std::string fragmentShaderSrc = R"(
         
         cubeVertexArray->Unbind();
 
-        glfwSwapBuffers(window);
+        glfwSwapBuffers(m_window);
     }
 
     return EXIT_SUCCESS;

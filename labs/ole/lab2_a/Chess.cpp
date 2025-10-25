@@ -111,17 +111,17 @@ unsigned Chess::Run() const {
     keyPressedLeft = false, 
     keyPressedRight = false;
 
-  while (!glfwWindowShouldClose(window)) {
+  while (!glfwWindowShouldClose(m_window)) {
       glfwPollEvents();
       glClear(GL_COLOR_BUFFER_BIT);
 
       glBindVertexArray(gridVAO);
 
       // Get current key states
-      int upState = glfwGetKey(window, GLFW_KEY_UP);
-      int downState = glfwGetKey(window, GLFW_KEY_DOWN);
-      int leftState = glfwGetKey(window, GLFW_KEY_LEFT);
-      int rightState = glfwGetKey(window, GLFW_KEY_RIGHT);
+      int upState = glfwGetKey(m_window, GLFW_KEY_UP);
+      int downState = glfwGetKey(m_window, GLFW_KEY_DOWN);
+      int leftState = glfwGetKey(m_window, GLFW_KEY_LEFT);
+      int rightState = glfwGetKey(m_window, GLFW_KEY_RIGHT);
 
       if (downState == GLFW_PRESS && !keyPressedDown) {
           selected[0] = (selected[0] > 0) ? selected[0] - 1 : DivisionY - 1;
@@ -162,7 +162,7 @@ unsigned Chess::Run() const {
           }
       }
 
-      glfwSwapBuffers(window);
+      glfwSwapBuffers(m_window);
   }
   return EXIT_SUCCESS;
 }

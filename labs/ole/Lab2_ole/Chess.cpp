@@ -58,16 +58,16 @@ unsigned Chess::Run() const {
     int selected[2] = {0, 0}; // row, col
     bool keyPressedUp = false, keyPressedDown = false, keyPressedLeft = false, keyPressedRight = false;
 
-    while (!glfwWindowShouldClose(window)) {
+    while (!glfwWindowShouldClose(m_window)) {
         glfwPollEvents();
         glClear(GL_COLOR_BUFFER_BIT);
 
         vertexArray->Bind();
 
-        int upState = glfwGetKey(window, GLFW_KEY_UP);
-        int downState = glfwGetKey(window, GLFW_KEY_DOWN);
-        int leftState = glfwGetKey(window, GLFW_KEY_LEFT);
-        int rightState = glfwGetKey(window, GLFW_KEY_RIGHT);
+        int upState = glfwGetKey(m_window, GLFW_KEY_UP);
+        int downState = glfwGetKey(m_window, GLFW_KEY_DOWN);
+        int leftState = glfwGetKey(m_window, GLFW_KEY_LEFT);
+        int rightState = glfwGetKey(m_window, GLFW_KEY_RIGHT);
 
         if (upState == GLFW_PRESS && !keyPressedUp) {
             selected[0] = (selected[0] < DivisionY - 1) ? selected[0] + 1 : 0;
@@ -99,7 +99,7 @@ unsigned Chess::Run() const {
         glDrawElements(GL_TRIANGLES, indices.size(), GL_UNSIGNED_INT, nullptr);
 
         vertexArray->Unbind();
-        glfwSwapBuffers(window);
+        glfwSwapBuffers(m_window);
     }
 
     return EXIT_SUCCESS;

@@ -1,3 +1,5 @@
+#ifdef NEVER
+
 #include <glad/glad.h>
 #include <GLFW/glfw3.h>
 
@@ -150,7 +152,7 @@ void main()
 
     // Create a shader program
     auto shaderProgram = glCreateProgram();
-    glAttachShader(shaderProgram, vertexShader);
+    glAttachShader(shalocationderProgram, vertexShader);
     glAttachShader(shaderProgram, fragmentShader);
 
     glLinkProgram(shaderProgram);
@@ -205,3 +207,5 @@ void main()
     glfwTerminate();
     return EXIT_SUCCESS;
 }
+
+#endif
