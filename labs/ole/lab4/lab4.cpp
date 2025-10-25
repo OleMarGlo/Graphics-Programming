@@ -84,9 +84,11 @@ const std::string fragmentShaderSrc = R"(
     glEnable(GL_BLEND);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
-    OrthographicCamera::Frustrum frustrum = {-5.0f, 5.0f, -5.0f, 5.0f, 3.0f, 10.0f};
-    OrthographicCamera camera(frustrum, glm::vec3(0.0f, 0.0f, 5.0f), 0);
-    
+    PerspectiveCamera::Frustrum frustrum = {45.0f, -1.0f, 1.0f, 1.0f, -10.0f};
+    PerspectiveCamera camera(frustrum, glm::vec3(0.0f, 3.0f, 5.0f),
+                             glm::vec3(0.0f, 0.0f, 0.0f),
+                             glm::vec3(0.0f, 1.0f, 0.0f));
+
     auto floor = GeometricTools::UnitGridGeometry2DWTCoords<DivisionX, DivisionY>::Vertices;
     auto indices = GeometricTools::UnitGridTopologyTriangles<DivisionX, DivisionY>::indices;
 
@@ -159,11 +161,10 @@ const std::string fragmentShaderSrc = R"(
         if (glfwGetKey(window, GLFW_KEY_Q) == GLFW_PRESS) rotationZ -= 0.05f;
         if (glfwGetKey(window, GLFW_KEY_E) == GLFW_PRESS) rotationZ += 0.05f;
 
-
         glm::mat4 modelMatrix = glm::mat4(1.0f);
 
-        modelMatrix = glm::translate(modelMatrix, glm::vec3(0.0f, 0.0f, 0.0f));
-        modelMatrix = glm::scale(modelMatrix, glm::vec3(5.0f, 5.0f, 3.0f));
+        modelMatrix = glm::translate(modelMatrix, glm::vec3(0.0f, -0.5f, 0.0f));
+        modelMatrix = glm::scale(modelMatrix, glm::vec3(4.0f, 0.0f, 3.0f));
 
         shader->UploadUniformMat4("u_projection", camera.GetProjectionMatrix());
         shader->UploadUniformMat4("u_view", camera.GetViewMatrix());
@@ -194,7 +195,7 @@ const std::string fragmentShaderSrc = R"(
 
         glm::mat4 cubeModelMatrix = glm::mat4(1.0f);
 
-        glm::mat4 cubeModel = glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, 1.0f, 1.0f));
+        glm::mat4 cubeModel = glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, 1.0f, -2.0f));
         cubeModel = glm::scale(cubeModel, glm::vec3(1.0f));
 
         cubeModel = glm::rotate(cubeModel, rotationX, glm::vec3(1.0f, 0.0f, 0.0f));
