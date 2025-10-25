@@ -19,14 +19,63 @@ namespace GeometricTools
     void Draw(GLuint* vao, GLuint* vbo, const std::vector<float>& points, const std::vector<float>& colors);
 }
 
+template <int X, int Y>
+void UnitGridGeometry(std::array<float, (X + 1) * (Y + 1) * 2>& verts,
+            std::array<unsigned int, X * Y * 6>& indices)
+{
+  static_assert(X > 0 && Y > 0, "Grid dimensions must be positive");
+
+  constexpr std::size_t VertCount = (X + 1) * (Y + 1) * 2;
+  constexpr std::size_t IdxCount = X * Y * 6;
+
+  verts.fill(0.0f);
+  indices.fill(0u);
+
+  const float stepX = 2.0f / static_cast<float>(X); // span [-1,1]
+  const float stepY = 2.0f / static_cast<float>(Y);
+
+  // Fill vertex positions (x,y) row-major, row 0 = bottom
+  std::size_t vi = 0;
+  for (int row = 0; row <= Y; ++row)
+  {
+    for (int col = 0; col <= X; ++col)
+    {
+      verts[vi++] = -1.0f + col * stepX; // x
+      verts[vi++] = -1.0f + row * stepY; // y
+    }
+  }
+
+  // Fill indices for two triangles per square:
+  // vertex index at (row, col) => row*(X+1) + col
+  // triangles: (v0,v1,v3) and (v3,v2,v0) where
+  // v0 = bottom-left, v1 = bottom-right, v2 = top-left, v3 = top-right
+  std::size_t ii = 0;
+  for (int row = 0; row < Y; ++row)
+  {
+    for (int col = 0; col < X; ++col)
+    {
+      const unsigned int v0 = static_cast<unsigned int>(row * (X + 1) + col);
+      const unsigned int v1 = v0 + 1;
+      const unsigned int v2 = v0 + (X + 1);
+      const unsigned int v3 = v2 + 1;
+
+      indices[ii++] = v0; indices[ii++] = v1; indices[ii++] = v3;
+      indices[ii++] = v3; indices[ii++] = v2; indices[ii++] = v0;
+    }
+  }
+
+  // sanity check in debug builds (optional)
+  (void)VertCount; (void)IdxCount;
+}
+
 /// @tparam X Number of squares in the x direction
 /// @tparam Y Number of squares in the y direction
 /// @tparam RATIO Size of the border in comparison to the squares. (1/RATIO), 0 = No border
 template <int X, int Y, int RATIO = 100>
-class UnitGridGeometry
+class UnitGridGeometryOld
 {
 public:
-    UnitGridGeometry()
+    UnitGridGeometryOld()
     {
         if (RATIO == 0)
         {
@@ -46,7 +95,7 @@ public:
             m_border_size_y = m_square_size_y / RATIO;
         }
     }
-    ~UnitGridGeometry() {}
+    ~UnitGridGeometryOld() {}
 
     /// @brief Generate triangle vertices for all squares in the grid
     /// @return Flat vector of (x, y) coordinates for triangles (6 vertices per square, 2 triangles)

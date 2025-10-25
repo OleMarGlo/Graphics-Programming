@@ -79,7 +79,7 @@ unsigned Lab2Application::Run() const
     GLuint pVertexArrayId, pBufferId[2];
     Draw(&pVertexArrayId, pBufferId, pentagon.pointsToTriangles(), pentagon.colorsToTriangles());
 
-    auto grid = UnitGridGeometry<7, 5>();
+    auto grid = UnitGridGeometryOld<7, 5>();
     auto points = grid.getAllTriangles();
 
     std::vector<float> colors;

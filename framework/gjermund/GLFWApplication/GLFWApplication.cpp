@@ -45,7 +45,7 @@ unsigned GLFWApplication::Init()
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
 
-    m_window = glfwCreateWindow(800, 600, m_name.c_str(), nullptr, nullptr);
+    m_window = glfwCreateWindow(1000, 800, m_name.c_str(), nullptr, nullptr);
     if (m_window == nullptr)
     {
         std::cerr << "Failed to create GLFW window." << std::endl;

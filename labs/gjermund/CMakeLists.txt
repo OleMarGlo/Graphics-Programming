@@ -1,4 +1,5 @@
 add_subdirectory(lab1)
 add_subdirectory(lab2)
 add_subdirectory(lab2_a)
+add_subdirectory(lab3.bck)
 add_subdirectory(lab3)

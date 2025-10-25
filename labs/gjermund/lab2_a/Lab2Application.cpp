@@ -90,7 +90,7 @@ unsigned Lab2Application::Run() const
 
     Draw(&pVertexArrayId, pPositionBuffer, pColorBuffer);
 
-    auto grid = UnitGridGeometry<7, 5>();
+    auto grid = UnitGridGeometryOld<7, 5>();
     auto points = grid.getAllTriangles();
 
     std::vector<float> colors;
