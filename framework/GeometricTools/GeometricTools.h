@@ -96,15 +96,6 @@ namespace GeometricTools {
         -0.5f,  0.5f,  0.5f,  // 23
     };
 
-    constexpr std::array<unsigned int, 36> UnitCubeIndices2 = {
-        1, 1, 1, 1, 1, 1,
-        1, 1, 1, 1, 1, 1,
-        1, 1, 1, 1, 1, 1,
-        1, 1, 1, 1, 1, 1,
-        1, 1, 1, 1, 1, 1,
-        1, 1, 1, 1, 1, 1,
-    };
-
     constexpr std::array<unsigned int, 36> UnitCubeIndices = {
         0, 1, 2, 2, 3, 0,       // back
         4, 5, 6, 6, 7, 4,       // front
@@ -112,10 +103,6 @@ namespace GeometricTools {
         12,13,14,14,15,12,       // right
         16,17,18,18,19,16,       // bottom
         20,21,22,22,23,20        // top
-    };
-
-    constexpr std::array<unsigned int, 12> tiny = {
-        0, 1, 2, 2, 3, 0,       // back
     };
 
     constexpr std::array<float, 3*2> UnitTriangle2D = {-0.5f, -0.5f, 0.5f, -0.5f, 0.0f, 0.5f};
