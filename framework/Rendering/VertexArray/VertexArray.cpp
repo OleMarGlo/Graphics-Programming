@@ -45,24 +45,18 @@ void VertexArray::AddVertexBuffer(const std::shared_ptr<VertexBuffer>& vertexBuf
     {
         attributeIndex += vb->GetLayout().GetAttributes().size();
     }
-    
-    // Set up vertex attributes for this buffer
+
     for (const auto& attribute : attributes)
     {
         glEnableVertexAttribArray(attributeIndex);
-
-        GLenum glType = ShaderDataTypeToOpenGLBaseType(attribute.Type);
-        GLint componentCount = ShaderDataTypeComponentCount(attribute.Type);
-        
         glVertexAttribPointer(
             attributeIndex,
-            componentCount,
-            glType,
+            ShaderDataTypeComponentCount(attribute.Type),
+            ShaderDataTypeToOpenGLBaseType(attribute.Type),
             attribute.Normalized,
             layout.GetStride(),
             reinterpret_cast<const void*>(static_cast<uintptr_t>(attribute.Offset))
         );
-        
         attributeIndex++;
     }
     
@@ -70,13 +64,14 @@ void VertexArray::AddVertexBuffer(const std::shared_ptr<VertexBuffer>& vertexBuf
     VertexBuffers.push_back(vertexBuffer);
 }
 
-void VertexArray::SetIndexBuffer(const std::shared_ptr<IndexBuffer>& indexBuffer)
-{
-    Bind();
+void VertexArray::SetIndexBuffer(const std::shared_ptr<IndexBuffer> &indexBuffer) {
+    this->Bind();
     indexBuffer->Bind();
-    IdxBuffer = indexBuffer;
-}
 
+    IdxBuffer = indexBuffer;
+
+    this->Unbind();
+}
 
 
 

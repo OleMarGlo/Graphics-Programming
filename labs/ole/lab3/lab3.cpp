@@ -148,8 +148,6 @@ unsigned Lab3::Run() const {
 
         // --- Draw cube above floor ---
         
-        RenderCommands::SetPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
-
         vertexArray->Bind();
         cubeShader->Bind();
         glm::mat4 cubeModel = glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, 0.5f, 0.0f));

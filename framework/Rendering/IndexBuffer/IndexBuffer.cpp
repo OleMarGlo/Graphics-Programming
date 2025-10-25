@@ -8,7 +8,7 @@ IndexBuffer::IndexBuffer(GLuint *indices, GLsizei count)
     
     glBufferData(GL_ELEMENT_ARRAY_BUFFER, count * sizeof(GLuint), indices, GL_STATIC_DRAW);
     
-    Count = count;
+    this->Count = count;
 }
 
 IndexBuffer::~IndexBuffer()

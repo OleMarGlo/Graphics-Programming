@@ -114,6 +114,10 @@ namespace GeometricTools {
         20,21,22,22,23,20        // top
     };
 
+    constexpr std::array<unsigned int, 12> tiny = {
+        0, 1, 2, 2, 3, 0,       // back
+    };
+
     constexpr std::array<float, 3*2> UnitTriangle2D = {-0.5f, -0.5f, 0.5f, -0.5f, 0.0f, 0.5f};
     constexpr std::array<float, 2*6> UnitSquare2D = {
         -0.5f, -0.5f, // bottom left
