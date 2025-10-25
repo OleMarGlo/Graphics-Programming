@@ -38,6 +38,12 @@ void Shader::Unbind() const
     glUseProgram(0);
 }
 
+void Shader::UploadUniformFloat(const std::string& name, float value)
+{
+    GLint location = glGetUniformLocation(ShaderProgram, name.c_str());
+    glUniform1f(location, value);
+}
+
 void Shader::UploadUniformFloat2(const std::string& name, const glm::vec2& vector)
 {
     GLint location = glGetUniformLocation(ShaderProgram, name.c_str());

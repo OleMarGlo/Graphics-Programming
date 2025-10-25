@@ -29,6 +29,7 @@ const std::string fragmentShaderSrc = R"(
     out vec4 FragColor;
 
     uniform sampler2D u_Texture;
+    uniform float u_ambientStrength;
 
     void main() {
         vec2 uv = fract(v_TexCoord);
@@ -40,7 +41,7 @@ const std::string fragmentShaderSrc = R"(
         vec3 checkerColor = mix(vec3(1.0), vec3(0.0), checker);
         vec4 texColor = texture(u_Texture, v_TexCoord);
 
-        FragColor = mix(vec4(checkerColor, 1.0), texColor, 0.9);
+        FragColor = mix(vec4(checkerColor, 1.0), texColor, 0.9) * u_ambientStrength;
     }
 )";
 
@@ -66,11 +67,12 @@ const std::string fragmentShaderSrc = R"(
 
         in vec3 vs_position;
         uniform vec4 u_Tint;
+        uniform float u_ambientStrength = 1.0;
         out vec4 color;
 
         void main() {
             vec4 texColor = texture(u_Texture, vs_position);
-            color = vec4(texColor.rgb, 0.7) * u_Tint;
+            color = vec4(texColor.rgb, 0.7) * u_Tint * u_ambientStrength;
         }
     )";
 
@@ -144,6 +146,19 @@ const std::string fragmentShaderSrc = R"(
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
     while (!glfwWindowShouldClose(window)) {
+        static float time = 0.0f;
+        time += 0.01f;
+
+        float cycle = 0.5f * (sin(time) + 1.0f);
+
+        glm::vec4 lightColor(1.0f, 1.0f, 1.0f, 1.0f);
+        glm::vec4 darkColor(0.0f, 0.0f, 0.0f, 1.0f);
+        glm::vec4 bgColor = glm::mix(darkColor, lightColor, cycle);
+        
+        RenderCommands::SetClearColor(bgColor);
+
+        float ambientStrength = glm::mix(0.2f, 1.0f, cycle);
+
 
         glfwPollEvents();
 
@@ -170,6 +185,7 @@ const std::string fragmentShaderSrc = R"(
         shader->UploadUniformMat4("u_view", camera.GetViewMatrix());
         shader->UploadUniformMat4("u_model", modelMatrix);
         shader->UploadUniformInt("u_Texture", 0);
+        shader->UploadUniformFloat("u_ambientStrength", ambientStrength);
 
         RenderCommands::DrawIndex(vertexArray, GL_TRIANGLES);
 
@@ -192,6 +208,9 @@ const std::string fragmentShaderSrc = R"(
         if (glfwGetKey(window, GLFW_KEY_KP_SUBTRACT) == GLFW_PRESS || glfwGetKey(window, GLFW_KEY_MINUS) == GLFW_PRESS) {
             cubeTint.a = glm::clamp(cubeTint.a - 0.01f, 0.0f, 1.0f);
         }
+
+
+        shader->UploadUniformFloat("u_ambientStrength", ambientStrength);
 
         glm::mat4 cubeModelMatrix = glm::mat4(1.0f);
 
