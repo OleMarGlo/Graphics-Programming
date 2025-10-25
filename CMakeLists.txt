@@ -51,7 +51,9 @@ add_subdirectory(external/tinyobjloader)
 
 # Create a header-only interface for the 'stb' library. Since 'stb' typically consists
 # of single-header libraries, this approach makes it easy to integrate into the project.
-add_library(stb INTERFACE)
+add_library(stb INTERFACE
+        labs/gjermund/lab3/lab3.h
+        labs/gjermund/lab3/lab3.cpp)
 target_include_directories(stb INTERFACE external/stb)
 
 # Add subdirectories for OpenGL lab examples. These likely contain individual
