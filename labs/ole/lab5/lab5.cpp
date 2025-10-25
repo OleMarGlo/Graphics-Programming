@@ -49,30 +49,44 @@ const std::string fragmentShaderSrc = R"(
         #version 430 core
 
         layout(location = 0) in vec3 position;
+        layout(location = 1) in vec3 i_normal;
 
         uniform mat4 u_model;
         uniform mat4 u_ViewProjection;
 
         out vec3 vs_position;
+        out vec4 vs_normal;
+        out vec4 vs_fragPosition;
 
         void main() {
             gl_Position = u_ViewProjection * u_model * vec4(position, 1.0);
             vs_position = position;
+            vs_normal = normalize(u_model * vec4(i_normal, 1.0));
+            vs_fragPosition = u_model * vec4(position, 1.0);
         }
     )";
 
     const std::string cubeFragmentShaderSrc = R"(
         #version 430 core
+
         layout(binding = 1) uniform samplerCube u_Texture;
 
         in vec3 vs_position;
-        uniform vec4 u_Tint;
-        uniform float u_ambientStrength = 1.0;
-        out vec4 color;
+        in vec4 vs_normal;
+        in vec4 vs_fragPosition;
 
+        uniform vec3 u_lightSourcePosition;
+        uniform float u_diffuseStrength;
+        
+        out vec4 color;
+        
         void main() {
             vec4 texColor = texture(u_Texture, vs_position);
-            color = vec4(texColor.rgb, 0.7) * u_Tint * u_ambientStrength;
+
+            vec3 lightDirection = normalize(vec3(u_lightSourcePosition - vs_fragPosition.xyz));
+            float diffuseStrength = max(dot(lightDirection, vs_normal.xyz), 0.0f) * u_diffuseStrength;
+
+            color = vec4(texColor.rgb, 1.0) * 1.0 + diffuseStrength;
         }
     )";
 
@@ -86,8 +100,10 @@ const std::string fragmentShaderSrc = R"(
     glEnable(GL_BLEND);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
+    auto cameraPosition = glm::vec3(0.0f, 3.0f, 5.0f);
+
     PerspectiveCamera::Frustrum frustrum = {45.0f, -1.0f, 1.0f, 1.0f, -10.0f};
-    PerspectiveCamera camera(frustrum, glm::vec3(0.0f, 3.0f, 5.0f),
+    PerspectiveCamera camera(frustrum, cameraPosition,
                              glm::vec3(0.0f, 0.0f, 0.0f),
                              glm::vec3(0.0f, 1.0f, 0.0f));
 
@@ -106,12 +122,13 @@ const std::string fragmentShaderSrc = R"(
     vertexArray->AddVertexBuffer(floorVertexBuffer);
     vertexArray->SetIndexBuffer(floorIndexBuffer);
 
-    auto cube = GeometricTools::UnitCube;
-    auto cubeIndices = GeometricTools::UnitCubeIndices;
+    auto cube = GeometricTools::UnitCube3D24WNormals;
+    auto cubeIndices = GeometricTools::UnitCube3DTopologyTriangles24;
 
     auto cubeIndexBuffer = std::make_shared<IndexBuffer>(cubeIndices.data(), cubeIndices.size());
     auto cubeBufferLayout = BufferLayout({
         {ShaderDataType::Float3, "position"},
+        {ShaderDataType::Float3, "i_normal"},
     });
     auto cubeVertexBuffer = std::make_shared<VertexBuffer>(cube.data(), cube.size() * sizeof(float));
     cubeVertexBuffer->SetLayout(cubeBufferLayout);
@@ -125,7 +142,7 @@ const std::string fragmentShaderSrc = R"(
     float rotationZ = 0.0f;
 
     TextureManager* textureManager = TextureManager::GetInstance();
-    std::string cubeTexturePath = std::string(TEXTURES_DIR) + "cube_texture.jpg";
+    std::string cubeTexturePath = std::string(TEXTURES_DIR) + "cube_texture.png";
 
     std::string floorTexturePath = std::string(TEXTURES_DIR) + "floor_texture.png";
     if (!textureManager->LoadTexture2DRGBA("floorTexture", floorTexturePath, 0, true)) {
@@ -173,8 +190,6 @@ const std::string fragmentShaderSrc = R"(
         if (glfwGetKey(m_window, GLFW_KEY_DOWN) == GLFW_PRESS)  rotationX += 0.05f;
         if (glfwGetKey(m_window, GLFW_KEY_LEFT) == GLFW_PRESS)  rotationY -= 0.05f;
         if (glfwGetKey(m_window, GLFW_KEY_RIGHT) == GLFW_PRESS) rotationY += 0.05f;
-        if (glfwGetKey(m_window, GLFW_KEY_Q) == GLFW_PRESS) rotationZ -= 0.05f;
-        if (glfwGetKey(m_window, GLFW_KEY_E) == GLFW_PRESS) rotationZ += 0.05f;
 
         glm::mat4 modelMatrix = glm::mat4(1.0f);
 
@@ -209,8 +224,19 @@ const std::string fragmentShaderSrc = R"(
             cubeTint.a = glm::clamp(cubeTint.a - 0.01f, 0.0f, 1.0f);
         }
 
+        glm::vec3 move(0.0f);
+        if (glfwGetKey(m_window, GLFW_KEY_W) == GLFW_PRESS) move.z -= 1.0f;
+        if (glfwGetKey(m_window, GLFW_KEY_S) == GLFW_PRESS) move.z += 1.0f;
+        if (glfwGetKey(m_window, GLFW_KEY_A) == GLFW_PRESS) move.x -= 1.0f;
+        if (glfwGetKey(m_window, GLFW_KEY_D) == GLFW_PRESS) move.x += 1.0f;
+        if (glfwGetKey(m_window, GLFW_KEY_Q) == GLFW_PRESS) move.y -= 1.0f;
+        if (glfwGetKey(m_window, GLFW_KEY_E) == GLFW_PRESS) move.y += 1.0f;
 
-        shader->UploadUniformFloat("u_ambientStrength", ambientStrength);
+        if (glm::length(move) > 0.0f) {
+            move = glm::normalize(move) * 0.1f; // Adjust speed as necessary
+            cameraPosition += move;
+            camera.SetPosition(cameraPosition);
+        }
 
         glm::mat4 cubeModelMatrix = glm::mat4(1.0f);
 
@@ -224,7 +250,8 @@ const std::string fragmentShaderSrc = R"(
         cubeShader->UploadUniformMat4("u_model", cubeModel);
         cubeShader->UploadUniformMat4("u_ViewProjection", camera.GetViewProjectionMatrix());
         cubeShader->UploadUniformInt("u_Texture", 1);
-        cubeShader->UploadUniformFloat4("u_Tint", cubeTint);
+        cubeShader->UploadUniformFloat3("u_lightSourcePosition", camera.GetPosition());
+        cubeShader->UploadUniformFloat("u_diffuseStrength", 0.5);
 
         RenderCommands::DrawIndex(cubeVertexArray, GL_TRIANGLES);
         

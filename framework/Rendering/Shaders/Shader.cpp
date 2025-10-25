@@ -49,6 +49,13 @@ void Shader::UploadUniformFloat2(const std::string& name, const glm::vec2& vecto
     GLint location = glGetUniformLocation(ShaderProgram, name.c_str());
     glUniform2f(location, vector.x, vector.y);
 }
+
+void Shader::UploadUniformFloat3(const std::string& name, const glm::vec3& vector)
+{
+    GLint location = glGetUniformLocation(ShaderProgram, name.c_str());
+    glUniform3f(location, vector.x, vector.y, vector.z);
+}
+
 void Shader::UploadUniformMat4(const std::string& name, const glm::mat4& matrix)
 {
     GLint location = glGetUniformLocation(ShaderProgram, name.c_str());
