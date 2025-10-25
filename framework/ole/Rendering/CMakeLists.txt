@@ -7,6 +7,8 @@ add_library(Rendering
     Shaders/Shader.cpp
     RenderCommands.h
     TextureManager/TextureManager.cpp
+    Camera.h
+    OrthographicCamera.cpp
 )
 add_library(Framework::Rendering ALIAS Rendering)
 target_include_directories(Rendering PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})

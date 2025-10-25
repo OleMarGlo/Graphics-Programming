@@ -17,7 +17,7 @@ namespace GeometricTools {
                 for (unsigned int j = 0; j <= X; ++j) {
                     vertices[index++] = -1.0f + j * dx; // position x
                     vertices[index++] = -1.0f + i * dy; // position y
-                    vertices[index++] = -1.0f + i * dy;          // position z
+                    vertices[index++] = -1.0f + i * dy; // position z
                     vertices[index++] = j * dtx;        // texCoord u
                     vertices[index++] = i * dty;        // texCoord v
                 }
@@ -30,13 +30,13 @@ namespace GeometricTools {
     constexpr std::array<float, 6 * 4 * 5> UnitCubeWithTexture = {
         // Back face
         -0.5f, -0.5f, -0.5f, 0.0f, 0.0f, // 0
-        0.5f, -0.5f, -0.5f, 1.0f, 0.0f, // 1
-        0.5f,  0.5f, -0.5f, 1.0f, 1.0f, // 2
+         0.5f, -0.5f, -0.5f, 1.0f, 0.0f, // 1
+         0.5f,  0.5f, -0.5f, 1.0f, 1.0f, // 2
         -0.5f,  0.5f, -0.5f, 0.0f, 1.0f, // 3
         // Front face
         -0.5f, -0.5f,  0.5f, 0.0f, 0.0f, // 4
-        0.5f, -0.5f,  0.5f, 1.0f, 0.0f, // 5
-        0.5f,  0.5f,  0.5f, 1.0f, 1.0f, // 6
+         0.5f, -0.5f,  0.5f, 1.0f, 0.0f, // 5
+         0.5f,  0.5f,  0.5f, 1.0f, 1.0f, // 6
         -0.5f,  0.5f,  0.5f, 0.0f, 1.0f, // 7
         // Left face
         -0.5f, -0.5f, -0.5f, 0.0f, 0.0f, // 8
@@ -44,7 +44,7 @@ namespace GeometricTools {
         -0.5f,  0.5f,  0.5f, 1.0f, 1.0f, // 10
         -0.5f, -0.5f,  0.5f, 0.0f, 1.0f, // 11
         // Right face
-        0.5f, -0.5f, -0.5f, 0.0f, 0.0f, // 12
+     0.5f, -0.5f, -0.5f, 0.0f, 0.0f, // 12
         0.5f,  0.5f, -0.5f, 1.0f, 0.0f, // 13
         0.5f,  0.5f,  0.5f, 1.0f, 1.0f, // 14
         0.5f, -0.5f,  0.5f, 0.0f, 1.0f, // 15
