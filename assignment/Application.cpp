@@ -310,18 +310,3 @@ unsigned Application::Run() const
 
     return EXIT_SUCCESS;
 }
-
-bool Application::Occupied(const glm::vec3& position, const std::vector<Unit> team1, const std::vector<Unit> team2) const
-{
-    for (const auto& unit : team1) {
-        if (glm::distance(unit.position, position) < 0.01f) {
-            return true;
-        }
-    }
-    for (const auto& unit : team2) {
-        if (glm::distance(unit.position, position) < 0.01f) {
-            return true;
-        }
-    }
-    return false;
-}

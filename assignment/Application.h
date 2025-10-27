@@ -26,7 +26,6 @@ public:
         : GLFWApplication(name, version) {};
     unsigned Run() const override;
 private:
-    bool Occupied(const glm::vec3& position, const std::vector<Unit> team1, const std::vector<Unit> team2) const;
     int positionToGridIndex(const glm::vec3& pos, float cellSizeX, float cellSizeY) const {
         int col = static_cast<int>((pos.x + 1.0f) / cellSizeX);
         int row = static_cast<int>((pos.z + 1.0f) / cellSizeY);
