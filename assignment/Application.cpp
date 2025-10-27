@@ -7,6 +7,8 @@ struct Unit {
 
 unsigned Application::Run() const 
 {
+    const long DivisionX = 8, DivisionY = 8;
+    const int TotalUnits = 16;
     const std::string cubeVertexShaderSrc = R"(
         #version 430 core
         layout(location = 0) in vec3 position;
@@ -31,7 +33,6 @@ unsigned Application::Run() const
 
     auto cubeShader = std::make_shared<Shader>(cubeVertexShaderSrc, cubeFragmentShaderSrc);
 
-    const long DivisionX = 8, DivisionY = 8;
     const std::string vertexShaderSrc = R"(
         #version 430 core
         layout(location = 0) in vec2 position;
@@ -96,9 +97,6 @@ unsigned Application::Run() const
     chessBoardVertexArray->AddVertexBuffer(gridVertexBuffer);
     chessBoardVertexArray->SetIndexBuffer(gridIndexBuffer);
 
-    int selected[2] = {0, 0}; // row, col
-    bool keyPressedUp = false, keyPressedDown = false, keyPressedLeft = false, keyPressedRight = false;
-
     float orbitAngle = 0.0f;
     float orbitRadius = 5.0f;
     float zoom = 1.0f;
@@ -131,8 +129,16 @@ unsigned Application::Run() const
 
     const float levitate = 0.1f;
 
-    redTeam.reserve(16);
-    blueTeam.reserve(16);
+    redTeam.reserve(TotalUnits);
+    blueTeam.reserve(TotalUnits);
+
+    int selected[2] = {0, 0};
+    bool keyPressedUp = false, 
+        keyPressedDown = false, 
+        keyPressedLeft = false, 
+        keyPressedRight = false,
+        selectPiece = false;
+
 
     for (int row = 0; row < 2; ++row) {
         for (int col = 0; col < 8; ++col) {
@@ -150,6 +156,8 @@ unsigned Application::Run() const
         }
     }
 
+    static glm::vec3 selectedUnitPos = glm::vec3(999.0f);
+    
     while (!glfwWindowShouldClose(m_window)) {
         glfwPollEvents();
         RenderCommands::Clear();
@@ -210,6 +218,12 @@ unsigned Application::Run() const
             keyPressedRight = true;
         }
         if (rightState == GLFW_RELEASE) keyPressedRight = false;
+        
+        if (glfwGetKey(m_window, GLFW_KEY_ENTER) == GLFW_PRESS && !selectPiece) {
+            selectedUnitPos = toBoardCoords(selected[0], selected[1]);
+            selectedUnitPos.y += levitate;
+            selectPiece = true;
+        }
 
         chessBoardShader->UploadUniformFloat2("u_selected", glm::ivec2(selected[1], selected[0]));
 
@@ -221,6 +235,9 @@ unsigned Application::Run() const
         cubeShader->Bind();
         cubeVertexArray->Bind();
 
+        glm::vec3 targetPos = toBoardCoords(selected[0], selected[1]);
+        targetPos.y += levitate;
+
         for (const auto& unit : redTeam) {
             glm::mat4 model = glm::translate(glm::mat4(1.0f), unit.position);
             model = glm::scale(model, glm::vec3(0.1f, 0.1f, 0.1f));
@@ -228,7 +245,12 @@ unsigned Application::Run() const
             cubeShader->UploadUniformMat4("u_projection", camera.GetProjectionMatrix());
             cubeShader->UploadUniformMat4("u_view", camera.GetViewMatrix());
             cubeShader->UploadUniformMat4("u_model", model);
-            cubeShader->UploadUniformFloat3("u_color", unit.color);
+            if (unit.position == targetPos && unit.position != selectedUnitPos)
+                cubeShader->UploadUniformFloat3("u_color", glm::vec3(0.0f, 1.0f, 0.0f));
+            else if (unit.position == selectedUnitPos)
+                cubeShader->UploadUniformFloat3("u_color", glm::vec3(1.0f, 1.0f, 0.0f));
+            else
+                cubeShader->UploadUniformFloat3("u_color", unit.color);
 
             RenderCommands::DrawIndex(cubeVertexArray, GL_TRIANGLES);
         }
@@ -240,7 +262,12 @@ unsigned Application::Run() const
             cubeShader->UploadUniformMat4("u_projection", camera.GetProjectionMatrix());
             cubeShader->UploadUniformMat4("u_view", camera.GetViewMatrix());
             cubeShader->UploadUniformMat4("u_model", model);
-            cubeShader->UploadUniformFloat3("u_color", unit.color);
+            if (unit.position == targetPos && unit.position != selectedUnitPos)
+                cubeShader->UploadUniformFloat3("u_color", glm::vec3(0.0f, 1.0f, 0.0f));
+            else if (unit.position == selectedUnitPos)
+                cubeShader->UploadUniformFloat3("u_color", glm::vec3(1.0f, 1.0f, 0.0f));
+            else
+                cubeShader->UploadUniformFloat3("u_color", unit.color);
 
             RenderCommands::DrawIndex(cubeVertexArray, GL_TRIANGLES);
         }
