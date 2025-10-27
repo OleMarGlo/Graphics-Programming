@@ -1,7 +1,36 @@
 #include "Application.h"
 
+struct Unit {
+    glm::vec3 position;
+    glm::vec3 color;
+};
+
 unsigned Application::Run() const 
 {
+    const std::string cubeVertexShaderSrc = R"(
+        #version 430 core
+        layout(location = 0) in vec3 position;
+
+        uniform mat4 u_projection;
+        uniform mat4 u_view;
+        uniform mat4 u_model;
+
+        void main() {
+            gl_Position = u_projection * u_view * u_model * vec4(position, 1.0);
+        }
+    )";
+
+    const std::string cubeFragmentShaderSrc = R"(
+        #version 430 core
+        out vec4 FragColor;
+        uniform vec3 u_color;
+        void main() {
+            FragColor = vec4(u_color, 1.0);
+        }
+    )";
+
+    auto cubeShader = std::make_shared<Shader>(cubeVertexShaderSrc, cubeFragmentShaderSrc);
+
     const long DivisionX = 8, DivisionY = 8;
     const std::string vertexShaderSrc = R"(
         #version 430 core
@@ -67,12 +96,59 @@ unsigned Application::Run() const
     chessBoardVertexArray->AddVertexBuffer(gridVertexBuffer);
     chessBoardVertexArray->SetIndexBuffer(gridIndexBuffer);
 
-    int selected[2] = {DivisionX - 1, DivisionY - 1}; // row, col
+    int selected[2] = {0, 0}; // row, col
     bool keyPressedUp = false, keyPressedDown = false, keyPressedLeft = false, keyPressedRight = false;
 
     float orbitAngle = 0.0f;
     float orbitRadius = 5.0f;
     float zoom = 1.0f;
+
+    auto cubeVerticies = GeometricTools::UnitCube;
+    auto cubeIndicies = GeometricTools::UnitCubeIndices;
+
+    auto cubeIndexBuffer = std::make_shared<IndexBuffer>(cubeIndicies.data(), cubeIndicies.size());
+    auto cubeBufferLayout = BufferLayout({
+        {ShaderDataType::Float3, "position"},
+    });
+    auto cubeVertexBuffer = std::make_shared<VertexBuffer>(cubeVerticies.data(), cubeVerticies.size() * sizeof(float));
+    cubeVertexBuffer->SetLayout(cubeBufferLayout);
+
+    auto cubeVertexArray = std::make_shared<VertexArray>();
+    cubeVertexArray->AddVertexBuffer(cubeVertexBuffer);
+    cubeVertexArray->SetIndexBuffer(cubeIndexBuffer);
+
+    const float cellSizeX = 2.0f / static_cast<float>(DivisionX);
+    const float cellSizeZ = 2.0f / static_cast<float>(DivisionY);
+
+    auto toBoardCoords = [cellSizeX, cellSizeZ](int row, int col) {
+        const float x = -1.0f + (static_cast<float>(col) + 0.5f) * cellSizeX;
+        const float z = -1.0f + (static_cast<float>(row) + 0.5f) * cellSizeZ;
+        return glm::vec3(x, 0.0f, z);
+    };
+
+    std::vector<Unit> redTeam;
+    std::vector<Unit> blueTeam;
+
+    const float levitate = 0.1f;
+
+    redTeam.reserve(16);
+    blueTeam.reserve(16);
+
+    for (int row = 0; row < 2; ++row) {
+        for (int col = 0; col < 8; ++col) {
+            auto pos = toBoardCoords(row, col);
+            pos.y += levitate;
+            redTeam.push_back({ pos, glm::vec3(1.0f, 0.0f, 0.0f) });
+        }
+    }
+
+    for (int row = 6; row < 8; ++row) {
+        for (int col = 0; col < 8; ++col) {
+            auto pos = toBoardCoords(row, col);
+            pos.y += levitate;
+            blueTeam.push_back({ pos, glm::vec3(0.0f, 0.0f, 1.0f) });
+        }
+    }
 
     while (!glfwWindowShouldClose(m_window)) {
         glfwPollEvents();
@@ -102,14 +178,9 @@ unsigned Application::Run() const
         chessBoardShader->Bind();
         chessBoardVertexArray->Bind();
 
-        glm::mat4 modelMatrix = glm::mat4(1.0f);
-
-        modelMatrix = glm::translate(modelMatrix, glm::vec3(0.0f, -0.5f, 0.0f));
-        modelMatrix = glm::scale(modelMatrix, glm::vec3(2.0f, 0.0f, 2.0f));
-
         chessBoardShader->UploadUniformMat4("u_projection", camera.GetProjectionMatrix());
         chessBoardShader->UploadUniformMat4("u_view", camera.GetViewMatrix());
-        chessBoardShader->UploadUniformMat4("u_model", modelMatrix);
+        chessBoardShader->UploadUniformMat4("u_model", glm::mat4(1.0f));
 
         int upState = glfwGetKey(m_window, GLFW_KEY_UP);
         int downState = glfwGetKey(m_window, GLFW_KEY_DOWN);
@@ -117,25 +188,25 @@ unsigned Application::Run() const
         int rightState = glfwGetKey(m_window, GLFW_KEY_RIGHT);
 
         if (upState == GLFW_PRESS && !keyPressedUp) {
-            selected[0] = (selected[0] > 0) ? selected[0] - 1 : DivisionY - 1;
+            selected[0] = (selected[0] < DivisionY - 1) ? selected[0] + 1 : 0;
             keyPressedUp = true;
         }
         if (upState == GLFW_RELEASE) keyPressedUp = false;
 
         if (downState == GLFW_PRESS && !keyPressedDown) {
-            selected[0] = (selected[0] < DivisionY - 1) ? selected[0] + 1 : 0;
+            selected[0] = (selected[0] > 0) ? selected[0] - 1 : DivisionY - 1;
             keyPressedDown = true;
         }
         if (downState == GLFW_RELEASE) keyPressedDown = false;
 
         if (leftState == GLFW_PRESS && !keyPressedLeft) {
-            selected[1] = (selected[1] < DivisionX - 1) ? selected[1] + 1 : 0;
+            selected[1] = (selected[1] > 0) ? selected[1] - 1 : DivisionX - 1;
             keyPressedLeft = true;
         }
         if (leftState == GLFW_RELEASE) keyPressedLeft = false;
 
         if (rightState == GLFW_PRESS && !keyPressedRight) {
-            selected[1] = (selected[1] > 0) ? selected[1] - 1 : DivisionX - 1;
+            selected[1] = (selected[1] < DivisionX - 1) ? selected[1] + 1 : 0;
             keyPressedRight = true;
         }
         if (rightState == GLFW_RELEASE) keyPressedRight = false;
@@ -146,6 +217,36 @@ unsigned Application::Run() const
 
         chessBoardVertexArray->Unbind();
         chessBoardShader->Unbind();
+
+        cubeShader->Bind();
+        cubeVertexArray->Bind();
+
+        for (const auto& unit : redTeam) {
+            glm::mat4 model = glm::translate(glm::mat4(1.0f), unit.position);
+            model = glm::scale(model, glm::vec3(0.1f, 0.1f, 0.1f));
+
+            cubeShader->UploadUniformMat4("u_projection", camera.GetProjectionMatrix());
+            cubeShader->UploadUniformMat4("u_view", camera.GetViewMatrix());
+            cubeShader->UploadUniformMat4("u_model", model);
+            cubeShader->UploadUniformFloat3("u_color", unit.color);
+
+            RenderCommands::DrawIndex(cubeVertexArray, GL_TRIANGLES);
+        }
+
+        for (const auto& unit : blueTeam) {
+            glm::mat4 model = glm::translate(glm::mat4(1.0f), unit.position);
+            model = glm::scale(model, glm::vec3(0.1f, 0.1f, 0.1f));
+
+            cubeShader->UploadUniformMat4("u_projection", camera.GetProjectionMatrix());
+            cubeShader->UploadUniformMat4("u_view", camera.GetViewMatrix());
+            cubeShader->UploadUniformMat4("u_model", model);
+            cubeShader->UploadUniformFloat3("u_color", unit.color);
+
+            RenderCommands::DrawIndex(cubeVertexArray, GL_TRIANGLES);
+        }
+        cubeVertexArray->Unbind();
+        cubeShader->Unbind();
+
         glfwSwapBuffers(m_window);
     }
 
