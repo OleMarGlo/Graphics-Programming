@@ -12,11 +12,13 @@
 #include <GLFW/glfw3.h>
 #include <glm/common.hpp>
 #include <glm/gtc/matrix_transform.hpp>
+#include <unordered_map>
 
 struct Unit {
     glm::vec3 position;
     glm::vec3 color;
 };
+
 
 class Application : public GLFWApplication {
 public:
@@ -25,4 +27,10 @@ public:
     unsigned Run() const override;
 private:
     bool Occupied(const glm::vec3& position, const std::vector<Unit> team1, const std::vector<Unit> team2) const;
+    int positionToGridIndex(const glm::vec3& pos, float cellSizeX, float cellSizeY) const {
+        int col = static_cast<int>((pos.x + 1.0f) / cellSizeX);
+        int row = static_cast<int>((pos.z + 1.0f) / cellSizeY);
+        return row * 8 + col;
+    }
+    mutable std::unordered_map<int, Unit*> occupiedCells;
 };

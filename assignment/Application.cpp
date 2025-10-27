@@ -142,6 +142,7 @@ unsigned Application::Run() const
             auto pos = toBoardCoords(row, col);
             pos.y += levitate;
             redTeam.push_back({ pos, glm::vec3(1.0f, 0.0f, 0.0f) });
+            occupiedCells[positionToGridIndex(pos, cellSizeX, cellSizeZ)] = &redTeam.back();
         }
     }
 
@@ -150,6 +151,7 @@ unsigned Application::Run() const
             auto pos = toBoardCoords(row, col);
             pos.y += levitate;
             blueTeam.push_back({ pos, glm::vec3(0.0f, 0.0f, 1.0f) });
+            occupiedCells[positionToGridIndex(pos, cellSizeX, cellSizeZ)] = &blueTeam.back();
         }
     }
 
@@ -238,31 +240,19 @@ unsigned Application::Run() const
                     }
                 }
             } else {
-                for (auto& unit : redTeam) {
-                    if (glm::distance(unit.position, selectedUnitPos) < 0.01f) {
-                        if (this->Occupied(targetPos, redTeam, blueTeam)) {
-                            selectedUnitPos = glm::vec3(999.0f);
-                            selectPiece = false;
-                            break;
-                        }
-                        unit.position = targetPos;
-                        selectedUnitPos = glm::vec3(999.0f);
-                        selectPiece = false;
-                        break;
-                    }
-                }
-                for (auto& unit : blueTeam) {
-                    if (glm::distance(unit.position, selectedUnitPos) < 0.01f) {
-                        if (this->Occupied(targetPos, redTeam, blueTeam)) {
-                            selectedUnitPos = glm::vec3(999.0f);
-                            selectPiece = false;
-                            break;
-                        }
-                        unit.position = targetPos;
-                        selectedUnitPos = glm::vec3(999.0f);
-                        selectPiece = false;
-                        break;
-                    }
+                int oldIdx = positionToGridIndex(selectedUnitPos, cellSizeX, cellSizeZ);
+                int newIdx = positionToGridIndex(targetPos, cellSizeX, cellSizeZ);
+
+                if (occupiedCells.find(newIdx) == occupiedCells.end()) {
+                    Unit* unitToMove = occupiedCells[oldIdx];
+                    occupiedCells.erase(oldIdx);
+                    unitToMove->position = targetPos;
+                    occupiedCells[newIdx] = unitToMove;
+                    selectedUnitPos = glm::vec3(999.0f);
+                    selectPiece = false;
+                } else {
+                    selectedUnitPos = glm::vec3(999.0f);
+                    selectPiece = false;
                 }
             }
         }
