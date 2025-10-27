@@ -199,6 +199,25 @@ namespace GeometricTools {
             return indices;
         }();
     };
+
+    template<int DivisionsX, int DivisionsY>
+    struct UnitGridGeometry3D {
+        static constexpr std::array<float, (DivisionsX + 1) * (DivisionsY + 1) * 3> Vertices = []() {
+            std::array<float, (DivisionsX + 1) * (DivisionsY + 1) * 3> vertices = {};
+            float dx = 2.0f / DivisionsX;
+            float dy = 2.0f / DivisionsY;
+
+            size_t index = 0;
+            for (int i = 0; i <= DivisionsY; ++i) {
+                for (int j = 0; j <= DivisionsX; ++j) {
+                    vertices[index++] = -1.0f + j * dx;
+                    vertices[index++] = 0.0f;
+                    vertices[index++] = -1.0f + i * dy;
+                }
+            }
+            return vertices;
+        }();
+    };
 }
 
 #endif // GEOMETRICTOOLS_H_
