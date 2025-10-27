@@ -16,7 +16,7 @@ public:
     virtual ~GLFWApplication();
 
     // Initialization
-    virtual unsigned Init(); // Virtual function with default behavior.
+    virtual unsigned Init(int width = 800, int height = 600); // Virtual function with default behavior.
 
     // Run function
     virtual unsigned Run() const = 0; // Pure virtual function that must be redefined.

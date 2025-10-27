@@ -30,7 +30,7 @@ void GLFWErrorCallback(int code, const char *description)
 /*
  * Initializes and creates a window
  */
-unsigned GLFWApplication::Init()
+unsigned GLFWApplication::Init(int width, int height)
 {
     glfwSetErrorCallback(GLFWErrorCallback);
     if (!glfwInit())
@@ -45,7 +45,7 @@ unsigned GLFWApplication::Init()
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
 
-    m_window = glfwCreateWindow(1000, 800, m_name.c_str(), nullptr, nullptr);
+    m_window = glfwCreateWindow(width, height, m_name.c_str(), nullptr, nullptr);
     if (m_window == nullptr)
     {
         std::cerr << "Failed to create GLFW window." << std::endl;
