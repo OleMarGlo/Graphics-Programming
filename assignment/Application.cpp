@@ -1,9 +1,5 @@
 #include "Application.h"
 
-struct Unit {
-    glm::vec3 position;
-    glm::vec3 color;
-};
 
 unsigned Application::Run() const 
 {
@@ -137,7 +133,8 @@ unsigned Application::Run() const
         keyPressedDown = false, 
         keyPressedLeft = false, 
         keyPressedRight = false,
-        selectPiece = false;
+        selectPiece = false,
+        enterPressed = false;
 
 
     for (int row = 0; row < 2; ++row) {
@@ -219,11 +216,58 @@ unsigned Application::Run() const
         }
         if (rightState == GLFW_RELEASE) keyPressedRight = false;
         
-        if (glfwGetKey(m_window, GLFW_KEY_ENTER) == GLFW_PRESS && !selectPiece) {
-            selectedUnitPos = toBoardCoords(selected[0], selected[1]);
-            selectedUnitPos.y += levitate;
-            selectPiece = true;
+        glm::vec3 targetPos = toBoardCoords(selected[0], selected[1]);
+        targetPos.y += levitate;
+
+        bool enterPressedNow = glfwGetKey(m_window, GLFW_KEY_ENTER) == GLFW_PRESS;
+
+        if (enterPressedNow && !enterPressed) { // only triggers on key down
+            if (!selectPiece) {
+                for (const auto& unit : redTeam) {
+                    if (glm::distance(unit.position, targetPos) < 0.01f) {
+                        selectedUnitPos = unit.position;
+                        selectPiece = true;
+                        break;
+                    }
+                }
+                for (const auto& unit : blueTeam) {
+                    if (glm::distance(unit.position, targetPos) < 0.01f) {
+                        selectedUnitPos = unit.position;
+                        selectPiece = true;
+                        break;
+                    }
+                }
+            } else {
+                for (auto& unit : redTeam) {
+                    if (glm::distance(unit.position, selectedUnitPos) < 0.01f) {
+                        if (this->Occupied(targetPos, redTeam, blueTeam)) {
+                            selectedUnitPos = glm::vec3(999.0f);
+                            selectPiece = false;
+                            break;
+                        }
+                        unit.position = targetPos;
+                        selectedUnitPos = glm::vec3(999.0f);
+                        selectPiece = false;
+                        break;
+                    }
+                }
+                for (auto& unit : blueTeam) {
+                    if (glm::distance(unit.position, selectedUnitPos) < 0.01f) {
+                        if (this->Occupied(targetPos, redTeam, blueTeam)) {
+                            selectedUnitPos = glm::vec3(999.0f);
+                            selectPiece = false;
+                            break;
+                        }
+                        unit.position = targetPos;
+                        selectedUnitPos = glm::vec3(999.0f);
+                        selectPiece = false;
+                        break;
+                    }
+                }
+            }
         }
+
+        enterPressed = enterPressedNow;
 
         chessBoardShader->UploadUniformFloat2("u_selected", glm::ivec2(selected[1], selected[0]));
 
@@ -234,9 +278,6 @@ unsigned Application::Run() const
 
         cubeShader->Bind();
         cubeVertexArray->Bind();
-
-        glm::vec3 targetPos = toBoardCoords(selected[0], selected[1]);
-        targetPos.y += levitate;
 
         for (const auto& unit : redTeam) {
             glm::mat4 model = glm::translate(glm::mat4(1.0f), unit.position);
@@ -278,4 +319,19 @@ unsigned Application::Run() const
     }
 
     return EXIT_SUCCESS;
+}
+
+bool Application::Occupied(const glm::vec3& position, const std::vector<Unit> team1, const std::vector<Unit> team2) const
+{
+    for (const auto& unit : team1) {
+        if (glm::distance(unit.position, position) < 0.01f) {
+            return true;
+        }
+    }
+    for (const auto& unit : team2) {
+        if (glm::distance(unit.position, position) < 0.01f) {
+            return true;
+        }
+    }
+    return false;
 }

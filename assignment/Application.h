@@ -13,9 +13,16 @@
 #include <glm/common.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 
+struct Unit {
+    glm::vec3 position;
+    glm::vec3 color;
+};
+
 class Application : public GLFWApplication {
 public:
     Application(const std::string& name, const std::string& version)
         : GLFWApplication(name, version) {};
     unsigned Run() const override;
+private:
+    bool Occupied(const glm::vec3& position, const std::vector<Unit> team1, const std::vector<Unit> team2) const;
 };
