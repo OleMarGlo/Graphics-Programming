@@ -167,21 +167,30 @@ unsigned Application::Run() const
         RenderCommands::SetPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
         RenderCommands::SetSolidMode(GL_FRONT_AND_BACK, GL_FILL);
 
-        if (glfwGetKey(m_window, GLFW_KEY_W) == GLFW_PRESS) {
+        if (glfwGetKey(m_window, GLFW_KEY_P) == GLFW_PRESS) {
             zoom -= 0.05f; 
-            if (zoom < 0.3f) zoom = 0.3f;
+            if (zoom < 0.5f) zoom = 0.5f;
         }
-        if (glfwGetKey(m_window, GLFW_KEY_S) == GLFW_PRESS) {
+        if (glfwGetKey(m_window, GLFW_KEY_O) == GLFW_PRESS) {
             zoom += 0.05f;
             if (zoom > 5.0f) zoom = 5.0f; 
         }
-        if (glfwGetKey(m_window, GLFW_KEY_A) == GLFW_PRESS) orbitAngle -= 0.02f;
-        if (glfwGetKey(m_window, GLFW_KEY_D) == GLFW_PRESS) orbitAngle += 0.02f;
+        if (glfwGetKey(m_window, GLFW_KEY_L) == GLFW_PRESS) orbitAngle -= 0.02f;
+        if (glfwGetKey(m_window, GLFW_KEY_H) == GLFW_PRESS) orbitAngle += 0.02f;
 
-        float camX = sin(orbitAngle) * orbitRadius * zoom;
-        float camZ = cos(orbitAngle) * orbitRadius * zoom;
-        camera.SetPosition(glm::vec3(camX, zoom + 2.0f, camZ));
+        float camX = sin(orbitAngle) * orbitRadius;
+        float camZ = cos(orbitAngle) * orbitRadius;
+        float camY = 3.0f;
 
+        glm::vec3 basePosition = glm::vec3(camX, camY, camZ);
+        glm::vec3 lookAtPoint = glm::vec3(0.0f, 0.0f, 0.0f);
+        glm::vec3 direction = glm::normalize(lookAtPoint - basePosition);
+
+        float zoomDistance = orbitRadius * zoom;
+        glm::vec3 zoomedPosition = lookAtPoint + direction * (-zoomDistance);
+
+        camera.SetPosition(zoomedPosition);
+        
         chessBoardShader->Bind();
         chessBoardVertexArray->Bind();
 
