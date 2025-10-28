@@ -8,8 +8,8 @@
 namespace GeometricTools {
     template<unsigned int X, unsigned int Y>
     struct UnitGridGeometry2DWTCoords {
-        static constexpr std::array<float, (X + 1) * (Y + 1) * 5> Vertices = []() {
-            std::array<float, (X + 1) * (Y + 1) * 5> vertices = {};
+        static constexpr std::array<float, (X + 1) * (Y + 1) * 4> Vertices = []() {
+            std::array<float, (X + 1) * (Y + 1) * 4> vertices = {};
             float dx = 2.0f / X;
             float dy = 2.0f / Y;
             float dtx = 1.0f / X;
@@ -20,7 +20,6 @@ namespace GeometricTools {
                 for (unsigned int j = 0; j <= X; ++j) {
                     vertices[index++] = -1.0f + j * dx; // position x
                     vertices[index++] = -1.0f + i * dy; // position y
-                    vertices[index++] = -1.0f + i * dy; // position z
                     vertices[index++] = j * dtx;        // texCoord u
                     vertices[index++] = i * dty;        // texCoord v
                 }

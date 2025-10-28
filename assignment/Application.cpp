@@ -47,39 +47,55 @@ unsigned Application::Run() const
     const std::string vertexShaderSrc = R"(
         #version 430 core
         layout(location = 0) in vec2 position;
+        layout(location = 1) in vec2 texCoord;
 
         uniform mat4 u_projection;
         uniform mat4 u_view;
         uniform mat4 u_model;
 
         out vec2 fragPos;
+        out vec2 fragTexCoord;
 
         void main() {
             fragPos = position;
+            fragTexCoord = texCoord;
             gl_Position = u_projection * u_view * u_model * vec4(position.x, 0.0, position.y, 1.0);
         }
     )";
 
-    const std::string fragmentShaderSrc = R"(
-        #version 430 core
-        in vec2 fragPos;
-        out vec4 FragColor;
+const std::string fragmentShaderSrc = R"(
+    #version 430 core
 
-        uniform vec2 u_selected;
+    in vec2 fragPos;
+    in vec2 fragTexCoord;
 
-        void main() {
-            int i = int((fragPos.x + 1.0) * 4.0);
-            int j = int((fragPos.y + 1.0) * 4.0);
+    out vec4 FragColor;
 
-            if (i == int(u_selected.x) && j == int(u_selected.y)) {
-                FragColor = vec4(0.0, 1.0, 0.0, 1.0);
-            } else {
-                vec3 color = ((i + j) % 2 == 0) ? vec3(1.0) : vec3(0.0);
-                FragColor = vec4(color, 1.0);
-            }
+    uniform vec2 u_selected;
+    uniform sampler2D u_texture;
+    uniform bool u_useTexture;
+
+    void main() {
+        int i = int((fragPos.x + 1.0) * 4.0);
+        int j = int((fragPos.y + 1.0) * 4.0);
+
+        vec3 checkerColor = ((i + j) % 2 == 0) ? vec3(1.0) : vec3(0.0);
+        vec4 baseColor;
+        
+        if (u_useTexture) {
+            vec4 texColor = texture(u_texture, fragTexCoord);
+            baseColor = mix(vec4(checkerColor, 1.0), texColor, 0.5);
+        } else {
+            baseColor = vec4(checkerColor, 1.0);
         }
-    )";
 
+        if (i == int(u_selected.x) && j == int(u_selected.y)) {
+            FragColor = mix(baseColor, vec4(0.0, 1.0, 0.0, 1.0), 0.5);
+        } else {
+            FragColor = baseColor;
+        }
+    }
+)";
 
     auto chessBoardShader = std::make_shared<Shader>(vertexShaderSrc, fragmentShaderSrc);
     
@@ -94,12 +110,13 @@ unsigned Application::Run() const
         glm::vec3(0.0f, 1.0f, 0.0f)
     );
 
-    auto grid = GeometricTools::UnitGridGeometry2D<DivisionX, DivisionY>::Vertices;
+    auto grid = GeometricTools::UnitGridGeometry2DWTCoords<DivisionX, DivisionY>::Vertices;
     auto indices = GeometricTools::UnitGridTopologyTriangles<DivisionX, DivisionY>::indices;
 
     auto gridIndexBuffer = std::make_shared<IndexBuffer>(indices.data(), indices.size());
     auto gridBufferLayout = BufferLayout({
         {ShaderDataType::Float2, "position"},
+        {ShaderDataType::Float2, "texCoord"}
     });
     auto gridVertexBuffer = std::make_shared<VertexBuffer>(grid.data(), grid.size() * sizeof(float));
     gridVertexBuffer->SetLayout(gridBufferLayout);
@@ -144,15 +161,6 @@ unsigned Application::Run() const
     redTeam.reserve(TotalUnits);
     blueTeam.reserve(TotalUnits);
 
-    int selected[2] = {0, 0};
-    bool keyPressedUp = false, 
-        keyPressedDown = false, 
-        keyPressedLeft = false, 
-        keyPressedRight = false,
-        selectPiece = false,
-        enterPressed = false,
-        changeTexture = false;
-
 
     for (int row = 0; row < 2; ++row) {
         for (int col = 0; col < 8; ++col) {
@@ -179,12 +187,29 @@ unsigned Application::Run() const
         return -1;
     }
 
-    bool useTextures = false;
+    std::string floorTexturePath = std::string(TEXTURES_DIR) + "floor_texture.png";
+    if (!textureManager->LoadTexture2DRGBA("floorTexture", floorTexturePath, 1, true)) {
+        std::cerr << "Failed to load texture from: " << floorTexturePath << std::endl;
+        return -1;
+    }
+    int selected[2] = {0, 0};
+    bool keyPressedUp = false, 
+        keyPressedDown = false, 
+        keyPressedLeft = false, 
+        keyPressedRight = false,
+        selectPiece = false,
+        enterPressed = false,
+        changeTexture = false,
+        useTextures = true;
+
     static glm::vec3 selectedUnitPos = glm::vec3(999.0f);
     
     while (!glfwWindowShouldClose(m_window)) {
         glfwPollEvents();
         RenderCommands::Clear();
+
+        RenderCommands::SetPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
+        RenderCommands::SetSolidMode(GL_FRONT_AND_BACK, GL_FILL);
 
         bool changeTexturePressedNow = glfwGetKey(m_window, GLFW_KEY_T) == GLFW_PRESS;
 
@@ -196,9 +221,6 @@ unsigned Application::Run() const
 
         if (glfwGetKey(m_window, GLFW_KEY_Q) == GLFW_PRESS) 
             glfwSetWindowShouldClose(m_window, true);
-
-        RenderCommands::SetPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
-        RenderCommands::SetSolidMode(GL_FRONT_AND_BACK, GL_FILL);
 
         if (glfwGetKey(m_window, GLFW_KEY_P) == GLFW_PRESS) {
             zoom -= 0.05f; 
@@ -227,6 +249,8 @@ unsigned Application::Run() const
         chessBoardShader->Bind();
         chessBoardVertexArray->Bind();
 
+        chessBoardShader->UploadUniformInt("u_useTexture", useTextures ? 1 : 0);
+        chessBoardShader->UploadUniformInt("u_texture", 1);
         chessBoardShader->UploadUniformMat4("u_projection", camera.GetProjectionMatrix());
         chessBoardShader->UploadUniformMat4("u_view", camera.GetViewMatrix());
         chessBoardShader->UploadUniformMat4("u_model", glm::mat4(1.0f));
