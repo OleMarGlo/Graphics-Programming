@@ -8,12 +8,16 @@ unsigned Application::Run() const
     const std::string cubeVertexShaderSrc = R"(
         #version 430 core
         layout(location = 0) in vec3 position;
+        layout(location = 1) in vec2 texCoord;
 
         uniform mat4 u_projection;
         uniform mat4 u_view;
         uniform mat4 u_model;
 
+        out vec2 v_TexCoord;
+
         void main() {
+            v_TexCoord = texCoord;
             gl_Position = u_projection * u_view * u_model * vec4(position, 1.0);
         }
     )";
@@ -21,9 +25,20 @@ unsigned Application::Run() const
     const std::string cubeFragmentShaderSrc = R"(
         #version 430 core
         out vec4 FragColor;
+
+        in vec2 v_TexCoord;
+
+        uniform sampler2D u_texture;
         uniform vec3 u_color;
+        uniform bool u_useTexture;
+
         void main() {
-            FragColor = vec4(u_color, 1.0);
+            if (u_useTexture) {
+                vec4 texColor = texture(u_texture, v_TexCoord);
+                FragColor = texColor * vec4(u_color, 1.0);
+            } else {
+                FragColor = vec4(u_color, 1.0);
+            }
         }
     )";
 
@@ -97,12 +112,13 @@ unsigned Application::Run() const
     float orbitRadius = 5.0f;
     float zoom = 1.0f;
 
-    auto cubeVerticies = GeometricTools::UnitCube;
+    auto cubeVerticies = GeometricTools::UnitCubeWithTexture;
     auto cubeIndicies = GeometricTools::UnitCubeIndices;
 
     auto cubeIndexBuffer = std::make_shared<IndexBuffer>(cubeIndicies.data(), cubeIndicies.size());
     auto cubeBufferLayout = BufferLayout({
         {ShaderDataType::Float3, "position"},
+        {ShaderDataType::Float2, "texCoord"}
     });
     auto cubeVertexBuffer = std::make_shared<VertexBuffer>(cubeVerticies.data(), cubeVerticies.size() * sizeof(float));
     cubeVertexBuffer->SetLayout(cubeBufferLayout);
@@ -134,7 +150,8 @@ unsigned Application::Run() const
         keyPressedLeft = false, 
         keyPressedRight = false,
         selectPiece = false,
-        enterPressed = false;
+        enterPressed = false,
+        changeTexture = false;
 
 
     for (int row = 0; row < 2; ++row) {
@@ -155,11 +172,27 @@ unsigned Application::Run() const
         }
     }
 
+    TextureManager* textureManager = TextureManager::GetInstance();
+    std::string cubeTexturePath = std::string(TEXTURES_DIR) + "cube_texture.png";
+    if (!textureManager->LoadTexture2DRGBA("cubeTexture", cubeTexturePath, 0, true)) {
+        std::cerr << "Failed to load texture from: " << cubeTexturePath << std::endl;
+        return -1;
+    }
+
+    bool useTextures = false;
     static glm::vec3 selectedUnitPos = glm::vec3(999.0f);
     
     while (!glfwWindowShouldClose(m_window)) {
         glfwPollEvents();
         RenderCommands::Clear();
+
+        bool changeTexturePressedNow = glfwGetKey(m_window, GLFW_KEY_T) == GLFW_PRESS;
+
+        if (changeTexturePressedNow && !changeTexture) {
+            useTextures = !useTextures;
+        }
+
+        changeTexture = changeTexturePressedNow;
 
         if (glfwGetKey(m_window, GLFW_KEY_Q) == GLFW_PRESS) 
             glfwSetWindowShouldClose(m_window, true);
@@ -277,6 +310,9 @@ unsigned Application::Run() const
 
         cubeShader->Bind();
         cubeVertexArray->Bind();
+
+        cubeShader->UploadUniformInt("u_useTexture", useTextures ? 1 : 0);
+        cubeShader->UploadUniformInt("u_Texture", 1);
 
         for (const auto& unit : redTeam) {
             glm::mat4 model = glm::translate(glm::mat4(1.0f), unit.position);
