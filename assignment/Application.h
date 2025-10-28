@@ -9,6 +9,7 @@
 #include "RenderCommands.h"
 #include "PerspectiveCamera.h"
 #include "TextureManager/TextureManager.h"
+#include "shaders/shader.h"
 #include <glad/glad.h>
 #include <GLFW/glfw3.h>
 #include <glm/common.hpp>
